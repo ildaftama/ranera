@@ -2,6 +2,7 @@
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential, signInAnonymously, signOut } from 'firebase/auth';
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, serverTimestamp, increment, writeBatch } from 'firebase/firestore/lite';
+import { gabung, ringkas } from './rinci.js';
 
 // kunci web Firebase memang terbuka untuk umum; yang menjaga data adalah firestore.rules
 if (UJI_LOKAL) console.warn('memakai emulator');
@@ -41,15 +42,20 @@ const identitas = u => u.isAnonymous ? { tamu: true } : { tamu: false, nama: nam
 const ada = {}; // uid: kapan catatannya terakhir ditulis (ms), 0 = belum ada
 async function terakhir(u) { if (!ada[u.uid]) { const d = await getDoc(acuan(u)); ada[u.uid] = d.exists() ? d.data().akhir.toMillis() : 0; } return ada[u.uid]; }
 const baru = (u, x) => ({ ...identitas(u), pertama: serverTimestamp(), akhir: serverTimestamp(), detik: 0, sesi: 0, alat, ...x });
-/* x: { sesi, hari, tempat, versi }; detik = lama main yang belum tercatat. Hasil: detik yang jadi dicatat.
+const rinci = {}; // uid: rincian yang terakhir diketahui
+const acuanR = u => doc(db, 'rincian', u.uid);
+async function rinciL(u) { if (!(u.uid in rinci)) { const d = await getDoc(acuanR(u)); let q = null; try { q = JSON.parse(d.data().isi); } catch { } rinci[u.uid] = q; } return rinci[u.uid]; }
+/* x: { sesi, hari, tempat, versi }; detik = lama main yang belum tercatat. r: { potret, hari } dari rinci.js, boleh kosong. Hasil: detik yang jadi dicatat.
    Aturan Firestore menolak tambahan yang lebih besar dari waktu yang benar-benar lewat sejak catatan terakhir. */
-export async function catat(u, detik, x) {
-  const { sesi = 0, ...l } = x; let a = await terakhir(u);
+export async function catat(u, detik, x, r) {
+  const { sesi = 0, ...l } = x; let a = await terakhir(u), R = null;
   if (!a) { await setDoc(acuan(u), baru(u, { sesi, ...l })); ada[u.uid] = Date.now(); a = 0; }
   const d = a ? Math.max(0, Math.min(660, Math.floor(detik), Math.floor((Date.now() - a) / 1000) + 10)) : 0;
-  const w = writeBatch(db); if (a) w.update(acuan(u), { ...identitas(u), ...l, alat, akhir: serverTimestamp(), sesi: increment(sesi), detik: increment(d) });
+  if (r) { R = gabung(await rinciL(u), r.potret, r.hari); Object.assign(l, ringkas(R), { hariN: increment(r.hari.length), hariD: increment(r.hari.reduce((s, h) => s + h[1], 0)) }); }
+  const w = writeBatch(db); if (a || R) w.update(acuan(u), { ...identitas(u), ...l, alat, akhir: serverTimestamp(), sesi: increment(a ? sesi : 0), detik: increment(d) });
+  if (R) w.set(acuanR(u), { isi: JSON.stringify(R), waktu: serverTimestamp() });
   const tgl = hariIni(); w.set(doc(db, 'harian', tgl + '_' + u.uid), { tgl, uid: u.uid, detik: increment(d), waktu: serverTimestamp() }, { merge: true });
-  await w.commit(); ada[u.uid] = Date.now(); return d;
+  await w.commit(); ada[u.uid] = Date.now(); if (R) rinci[u.uid] = R; return d;
 }
 /* game menitipkan pencatat lama main di sini, supaya dijalankan sebelum saran dikirim */
 export const titip = { setor: null };

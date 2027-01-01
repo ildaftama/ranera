@@ -18,6 +18,11 @@ with zipfile.ZipFile(Z) as z:
         elif r=='alat/three.min.js': t='three.min.js'
         else: continue
         p=os.path.join(M,t); os.makedirs(os.path.dirname(p),exist_ok=True); open(p,'wb').write(z.read(n))
+# zip game tidak memuat semua rekaman cutscene; yang kurang diambil dari suara/ di sebelah berkas ini. Adegan 4.x milik quest yang sudah dicabut
+import json; J=json.load(open(os.path.join(M,'suara','suara.json'),encoding='utf-8'))
+for n in sorted({'v-'+k[0] for k in J['kalimat'] if not k[0].startswith('4.')}|set(J['musik'])):
+    q=os.path.join(M,'suara',n+'.mp3'); a=os.path.join(D,'suara',n+'.mp3')
+    if not os.path.exists(q): shutil.copy(a,q) if os.path.exists(a) else sys.exit('Rekaman suara tidak ditemukan: '+n)
 p=os.path.join(M,'index.html'); t=open(p,encoding='utf-8').read()
 def ganti(a,b):
     global t

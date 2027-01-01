@@ -8,3 +8,9 @@ Web game Ranera. Terpisah sepenuhnya dari project lain: repositori ini punya sit
 - `firestore.rules`: aturan akses data. Perubahan di sini harus diterbitkan juga di Firebase Console. Yang boleh membuka `/admin/` adalah akun Google yang emailnya menjadi nama dokumen di koleksi `admin` (diisi dari Firebase Console).
 - `uji/`: uji aturan dan uji penyamaan simpanan dengan emulator.
 - `.github/workflows/situs.yml`: menayangkan `situs/` ke GitHub Pages, hanya kalau dijalankan dari tab Actions.
+
+## Rekaman cutscene dan rincian pemain
+
+- `alat/suara/` berisi rekaman cutscene yang tidak ikut di zip game. `rakit-web.py` memakainya untuk mengisi yang kurang, dan berhenti kalau ada yang tidak ditemukan.
+- `alat/awan/rinci.js` membaca quest, koin, dan lama nyata tiap hari di game. Hasilnya ditulis ke koleksi `rincian`, ditampilkan di halaman admin.
+- Kalau `firestore.rules` berubah, terbitkan dulu di Firebase Console sebelum menayangkan situs.

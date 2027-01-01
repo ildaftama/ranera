@@ -50,5 +50,9 @@ await T('admin cek diri',true,()=>getDoc(doc(z.d,'admin','bos@x.id')));
 await T('bukan admin cek',false,()=>getDoc(doc(b.d,'admin','b@x.id')));
 await T('bukan admin jadi admin',false,()=>setDoc(doc(b.d,'admin','b@x.id'),{}));await T('admin tambah admin',false,()=>setDoc(doc(z.d,'admin','b@x.id'),{}));
 await T('tamu jadi google',true,async()=>{await linkWithCredential(a.u,G('a@x.id'));await a.u.getIdToken(true);await updateDoc(p(a),{tamu:false,email:'a@x.id',nama:'A',akhir:S()})});
+const ri=(k,x={},o=k)=>setDoc(doc(k.d,'rincian',o.uid),{isi:'{}',waktu:S(),...x});
+await T('rincian sendiri',true,()=>ri(b));await T('rincian orang',false,()=>ri(b,{},a));await T('rincian terlalu besar',false,()=>ri(b,{isi:'x'.repeat(20001)}));await T('rincian kunci lain',false,()=>ri(b,{x:1}));
+await T('rincian baca admin',true,()=>getDoc(doc(z.d,'rincian',b.uid)));await T('rincian baca orang',false,()=>getDoc(doc(a.d,'rincian',b.uid)));
+await T('angka quest dan hari',true,()=>updateDoc(p(b),{quest:2,bab:1,koin:90,hariN:increment(1),hariD:increment(700),akhir:S()}));await T('koin minus',false,()=>updateDoc(p(b),{koin:-1,akhir:S()}));await T('quest teks',false,()=>updateDoc(p(b),{quest:'2',akhir:S()}));
 await T('koleksi lain',false,()=>setDoc(doc(b.d,'lain','x'),{}));
 console.log('salah',salah);process.exit()

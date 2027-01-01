@@ -2,6 +2,7 @@
 // G, RSMK, SMPN, TAS, tmpSl, dan hudSl adalah milik game; semuanya dipakai dengan hati-hati supaya game tetap jalan kalau namanya berubah.
 import { siap, saatAkun, google, namaAkun, masuk, keluar, pemain, catat, titip, auth } from './dasar.js';
 import { samakan, naikkan, adaBeda, kosongkan, KUNCI, meta } from './simpanan.js';
+import { detakHari, simpanHari, hariUtuh, buangHari, potret } from './rinci.js';
 import { E, tanya, jendela, jendelaSaran } from './jendela.js';
 
 const versi = 't' + VERSI_GAME, $ = i => document.getElementById(i), coba = (f, d) => { try { return f(); } catch { return d; } };
@@ -13,13 +14,14 @@ const gaya = E('style', { teks: `
 html body #judul .rnM{position:absolute;right:calc(3.2vw + env(safe-area-inset-right));bottom:calc(4.5vh + env(safe-area-inset-bottom));z-index:3;display:flex;gap:4px clamp(14px,2.6vw,34px);align-items:center;justify-content:flex-end;transition:opacity .32s}
 html body #judul.masuk .rnM{opacity:0;pointer-events:none}
 html body #judul .rnM button{min-height:44px;max-width:38vw;padding:0 4px;border:0;border-radius:0;background:none;box-shadow:none;color:#efe6d3;font:700 clamp(16px,4.2vh,21px)/1.15 "Alegreya Sans",sans-serif;text-shadow:0 1px 4px #000,0 0 10px #000c;cursor:pointer;touch-action:manipulation;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-html body #judul .rnM button:focus-visible{outline:2px solid #efe6d3;outline-offset:2px}@media(hover:hover){html body #judul .rnM button:hover{color:#fff}}` }); gaya._wU = gaya._tU = 1; document.head.append(gaya);
+html body #judul .rnM button:focus-visible{outline:2px solid #efe6d3;outline-offset:2px}@media(hover:hover){html body #judul .rnM button:hover{color:#fff}}
+html body #judul .rnAI{position:absolute;right:calc(3.2vw + env(safe-area-inset-right));bottom:calc(1.2vh + env(safe-area-inset-bottom));z-index:3;margin:0;color:#d9ceb8;font:500 14px/1.2 "Alegreya Sans",sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;transition:opacity .32s}html body #judul.masuk .rnAI{opacity:0}` }); gaya._wU = gaya._tU = 1; document.head.append(gaya);
 const bAkun = E('button', { type: 'button', teks: 'Masuk dengan Google' }), bSaran = E('button', { type: 'button', teks: 'Kirim saran' }), baris = E('div', { class: 'rnM' }, bSaran, bAkun);
 for (const k of ['pointerdown', 'touchstart', 'click']) baris.addEventListener(k, e => e.stopPropagation(), { passive: true });
 // game meminta layar penuh pada tiap sentuhan; permintaan itu membuat jendela login diblokir, jadi ditahan selama tombol akun dipakai
 const tahanPenuh = v => { if (window.LPN_) { if (v && !LPN_.rn) { LPN_.rn = 1; LPN_.rh = LPN_.henti; LPN_.henti = 1; } else if (!v && LPN_.rn) { LPN_.rn = 0; LPN_.henti = LPN_.rh; } } };
 for (const k of ['pointerdown', 'focus']) bAkun.addEventListener(k, () => tahanPenuh(1)); for (const k of ['blur', 'pointerleave']) bAkun.addEventListener(k, () => setTimeout(() => { if (!sibukMasuk) tahanPenuh(0); }, 400));
-if (J) J.append(baris);
+if (J) J.append(baris, E('div', { class: 'rnAI', teks: 'Dibuat menggunakan AI Claude' }));
 bSaran.addEventListener('click', () => jendelaSaran(versi));
 // di dalam permainan: di sebelah tombol kecil menu Jeda
 { const g = document.querySelector('#jdP .grU'), c = g && g.querySelector('button'); if (g) { const b = E('button', { type: 'button', class: c ? c.className : '', teks: 'Kirim Saran' }); b.addEventListener('click', e => { e.stopPropagation(); jendelaSaran(versi); }); g.append(b); } }
@@ -85,7 +87,7 @@ for (const k of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) addEven
 const keadaan = () => coba(() => SMPN.ragam === 'nyata' ? { hari: Math.max(0, TAS.dn.hr | 0) + 1, tempat: String(tmpSl()).slice(0, 60) } : {}, {});
 function setor() {
   if (setorP) return setorP; const s = sesi, d = Math.floor(detik); if (!s && d < 1) return Promise.resolve(); tSetor = Date.now();
-  return setorP = (async () => { const u = await pemain(); let r = 0, k = s; if (uidSetor && uidSetor !== u.uid) k = 1; /* ganti akun di tengah jalan: sesinya dihitung juga di akun itu */ uidSetor = u.uid; try { r = await catat(u, d, { sesi: k, versi, ...(main() ? keadaan() : {}) }); } catch (e) { if (e.code !== 'permission-denied') throw e; await catat(u, 0, { sesi: k, versi }); } sesi -= s; detik = Math.max(0, detik - r); localStorage.setItem(KD, Math.floor(detik)); })().catch(e => console.warn('lama main', e.code || e)).finally(() => { setorP = null; });
+  return setorP = (async () => { const u = await pemain(); let r = 0, k = s; if (uidSetor && uidSetor !== u.uid) k = 1; /* ganti akun di tengah jalan: sesinya dihitung juga di akun itu */ uidSetor = u.uid; const pt = main() ? potret() : null, hr = pt ? hariUtuh() : []; try { r = await catat(u, d, { sesi: k, versi, ...(main() ? keadaan() : {}) }, pt && { potret: pt, hari: hr }); if (hr.length) buangHari(hr.length); } catch (e) { if (e.code !== 'permission-denied') throw e; await catat(u, 0, { sesi: k, versi }); } sesi -= s; detik = Math.max(0, detik - r); localStorage.setItem(KD, Math.floor(detik)); })().catch(e => console.warn('lama main', e.code || e)).finally(() => { setorP = null; });
 }
 titip.setor = () => main() ? setor() : Promise.resolve();
 let sudahMulai = 0;
@@ -93,8 +95,8 @@ setInterval(() => {
   const n = performance.now(), dt = Math.min(2, (n - lalu) / 1000); lalu = n; const m = main();
   if (m && !sudahMulai) { sudahMulai = 1; sesi = 1; setor(); } if (!m) return;
   if (document.hidden || Date.now() - sentuh > 3e5 || coba(() => !$('jdP').classList.contains('hid'), false)) return;
-  detik += dt; if (Math.floor(detik) % 15 === 0) localStorage.setItem(KD, Math.floor(detik));
+  detik += dt; detakHari(dt); if (Math.floor(detik) % 15 === 0) { localStorage.setItem(KD, Math.floor(detik)); simpanHari(); }
   if (Date.now() - tSetor > 3e5) setor();
 }, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (sudahMulai) { localStorage.setItem(KD, Math.floor(detik)); if (detik > 20) setor(); } if (akun && main()) unggah(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (sudahMulai) { localStorage.setItem(KD, Math.floor(detik)); simpanHari(); if (detik > 20) setor(); } if (akun && main()) unggah(); });
 window.__ran = { mulaiSama, unggah, setor, get detik() { return detik; } };
