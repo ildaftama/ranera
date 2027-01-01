@@ -66,6 +66,18 @@ service cloud.firestore {
         && request.resource.data.waktu == request.time;
     }
 
+    // nama tamu: satu nama untuk satu orang. Id dokumen = nama dengan huruf kecil, spasi jadi _
+    match /tamu/{id} {
+      allow read: if admin();
+      allow delete: if milik(resource.data.uid);
+      allow create, update: if milik(request.resource.data.uid)
+        && (resource == null || resource.data.uid == request.auth.uid)
+        && request.resource.data.keys().hasOnly(['uid', 'nama', 'waktu'])
+        && request.resource.data.nama is string && request.resource.data.nama.matches('[A-Za-z0-9][A-Za-z0-9 _.-]{1,18}[A-Za-z0-9]')
+        && id == request.resource.data.nama.lower().replace(' ', '_')
+        && request.resource.data.waktu == request.time;
+    }
+
     // lama main per hari, satu dokumen per pemain per hari: TTTTBBHH_uid
     match /harian/{id} {
       allow read: if admin();

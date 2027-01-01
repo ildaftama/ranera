@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><script>/* Selalu versi terbaru: membandingkan versi halaman ini dengan versi.json, lalu memuat ulang kalau berbeda.
-   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. fa12ac26478c dan  diisi rakit-web.py */
+   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. 3d0e34aed6b7 dan  diisi rakit-web.py */
 (() => {
-  const V = 'fa12ac26478c', A = '', K = 'ranSegar'; let t = 0;
+  const V = '3d0e34aed6b7', A = '', K = 'ranSegar'; let t = 0;
   const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,#rnAkun') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
   const cek = async () => {
     if (document.hidden || sibuk() || Date.now() - t < 3e4) return; t = Date.now();
@@ -19,7 +19,7 @@
 :root{color-scheme:dark}body{margin:0;padding:48px clamp(20px,5.5vw,88px);background:#15110e;color:#efe6d3;font:18px/1.55 "Alegreya Sans",system-ui,sans-serif}h1,h2{font-family:"Pirata One",serif;font-weight:400;line-height:1.1}h1{font-size:48px;margin:24px 0}h2{font-size:30px;margin:32px 0 8px}p{max-width:38em;margin:0 0 10px}a{color:#c3cedb}</style></head>
 <body><a href="index.html">Kembali ke halaman depan</a><h1>Data apa yang dicatat</h1>
 <p>Ranera mencatat sesedikit mungkin. Datanya hanya dibaca pembuat game, tidak dijual, dan tidak dipakai untuk iklan.</p>
-<h2>Waktu kau bermain</h2><p>Lama bermain, hari dan tempat terakhir di dalam game, quest yang kau mulai dan selesaikan, catatan koin di dalam game, jenis perangkat (HP atau komputer), dan waktu terakhir bermain. Tanpa akun, catatan ini tidak memuat namamu.</p>
+<h2>Waktu kau bermain</h2><p>Lama bermain, hari dan tempat terakhir di dalam game, quest yang kau mulai dan selesaikan, catatan koin di dalam game, jenis perangkat (HP atau komputer), dan waktu terakhir bermain. Kalau kau main sebagai tamu, catatannya memakai nama yang kau isi sendiri.</p>
 <h2>Waktu kau masuk dengan Google</h2><p>Nama dan alamat email akun Google-mu, ditambah salinan simpanan permainanmu supaya bisa dilanjutkan di perangkat lain. Ranera tidak bisa membaca email, kontak, atau berkasmu.</p>
 <h2>Waktu kau mengirim saran</h2><p>Isi sarannya dan, kalau kau sudah masuk, nama akunmu.</p>
 <h2>Tempat menyimpan</h2><p>Semua data di atas disimpan di Google Firebase, server Jakarta. Login memakai layanan Google. Simpanan permainan juga ada di browser yang kau pakai.</p>

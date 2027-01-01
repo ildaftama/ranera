@@ -11,7 +11,7 @@ const gaya = `
 .rnJ :focus-visible{outline:2px solid #c3cedb;outline-offset:2px}
 .rnJ fieldset{display:flex;gap:6px 20px;flex-wrap:wrap;margin:0 0 10px;padding:0;border:0}.rnJ legend{padding:0;margin-bottom:4px}
 .rnJ label.pl{display:flex;align-items:center;gap:8px;min-height:40px;font-weight:700;cursor:pointer}.rnJ input[type=radio]{width:20px;height:20px;margin:0;accent-color:#a51d25}
-.rnJ textarea{display:block;width:100%;box-sizing:border-box;min-height:112px;padding:10px 12px;resize:vertical;border:0;border-bottom:2px solid #8a7a5f;border-radius:0;background:#efe6d31a;color:#fffaf0;font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;user-select:text;-webkit-user-select:text}.rnJ textarea::placeholder{color:#b9ad97}
+.rnJ form label{display:block;margin-bottom:7px;font-weight:700}.rnJ textarea,.rnJ input[type=text]{display:block;width:100%;box-sizing:border-box;min-height:48px;padding:10px 12px;resize:vertical;border:0;border-bottom:2px solid #8a7a5f;border-radius:0;background:#efe6d31a;color:#fffaf0;font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;user-select:text;-webkit-user-select:text}.rnJ textarea{min-height:112px}.rnJ textarea::placeholder{color:#b9ad97}
 @media(max-height:430px){.rnJ{padding:16px 34px 14px 28px;width:min(620px,calc(100vw - 64px))}.rnJ textarea{min-height:64px}.rnJ h2{font-size:27px}.rnJ p{margin-bottom:8px}.rnJ .br{margin-top:8px}}`;
 let g = 0;
 export const E = (t, a = {}, ...k) => { const e = document.createElement(t); for (const i in a) i === 'teks' ? e.textContent = a[i] : i.startsWith('on') ? e.addEventListener(i.slice(2), a[i]) : a[i] === true ? e.setAttribute(i, '') : a[i] !== false && a[i] != null && e.setAttribute(i, a[i]); e.append(...k); return e; };

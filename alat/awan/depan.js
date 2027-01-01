@@ -1,13 +1,14 @@
 // Halaman depan: akun, kirim saran, dan tombol "Lanjutkan" kalau perangkat ini punya simpanan.
-import { saatAkun, google, namaAkun, masuk, keluar, auth } from './dasar.js';
+import { saatAkun, google, namaAkun, keluar, namaTamu, auth } from './dasar.js';
 import { naikkan, adaBeda, kosongkan, meta } from './simpanan.js';
+import { pilihIdentitas, punyaIdentitas } from './tamu.js';
 import { tanya, jendelaSaran } from './jendela.js';
 const $ = i => document.getElementById(i), b = $('akun'), s = b.firstElementChild; let u = null, sibuk = 0;
-const tulis = x => { u = google(x); s.textContent = u ? namaAkun(u) : 'Masuk'; b.title = u ? 'Akunmu' : 'Masuk dengan Google'; $('keluar').hidden = !u; }; saatAkun(tulis);
+const tulis = x => { u = google(x); s.textContent = u ? namaAkun(u) : namaTamu() || 'Masuk'; b.title = u ? 'Akunmu' : namaTamu() ? 'Kau main sebagai tamu' : 'Masuk dengan Google atau sebagai tamu'; $('keluar').hidden = !u; }; saatAkun(tulis);
 b.addEventListener('click', async () => {
   if (sibuk) return; $('ps').textContent = '';
   if (u) { if (await tanya(namaAkun(u), 'Kau sudah masuk. Permainan dan semua slotmu tersalin ke akun ini.', [['keluar', 'Keluar akun'], [0, 'Tutup', true]]) === 'keluar') keluarAkun(); return; }
-  sibuk = 1; s.textContent = 'Membuka Google…'; const g = await masuk(); sibuk = 0; tulis(auth.currentUser); $('ps').textContent = g;
+  await pilihIdentitas(); tulis(auth.currentUser);
 });
 /* simpanan disalin dulu ke akun, baru dihapus dari perangkat ini. Kalau salinannya belum pasti, tidak jadi keluar */
 async function keluarAkun() {
@@ -20,6 +21,8 @@ async function keluarAkun() {
   if (h === 'putus') tanya('Belum bisa keluar', 'Simpanan terakhir belum tersalin ke akunmu. Periksa internetmu, lalu coba lagi.', [[1, 'Tutup', true]]);
   else if (await tanya('Belum bisa keluar', 'Simpanan di perangkat ini berbeda dengan yang ada di akunmu. Buka gamenya dulu untuk memilih yang mau dipakai, lalu keluar.', [[0, 'Tutup'], [1, 'Buka game', true]])) location.href = 'main/';
 }
+// tombol main: yang belum punya nama memilih tamu atau Google dulu
+for (const a of document.querySelectorAll('.mulai')) a.addEventListener('click', async e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (sibuk) return; sibuk = 1; try { if (!await punyaIdentitas()) { const v = await pilihIdentitas(); tulis(auth.currentUser); if (!v) return; } location.href = a.href; } finally { sibuk = 0; } });
 $('keluar').addEventListener('click', keluarAkun);
 $('bSaran').addEventListener('click', () => jendelaSaran('web'));
 try {

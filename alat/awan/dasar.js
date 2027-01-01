@@ -38,7 +38,11 @@ export async function pemain() { await siap; return auth.currentUser || (await s
 
 /* ---------- catatan pemain: pemain/{uid} ---------- */
 const acuan = u => doc(db, 'pemain', u.uid);
-const identitas = u => u.isAnonymous ? { tamu: true } : { tamu: false, nama: namaAkun(u), email: u.email };
+/* nama tamu disimpan di perangkat, terikat ke akun tamunya */
+const KT = 'ranTamu', bacaT = () => { try { return JSON.parse(localStorage.getItem(KT)) || {}; } catch { return {}; } };
+export const namaTamu = () => { const t = bacaT(), u = auth.currentUser; return (!u || u.isAnonymous) && typeof t.nama === 'string' && (!t.uid || u && t.uid === u.uid) ? t.nama : ''; }; // uid kosong: diisi waktu server tidak terjangkau
+export const simpanTamu = (uid, nama) => { try { localStorage.setItem(KT, JSON.stringify({ uid, nama })); } catch { } };
+const identitas = u => u.isAnonymous ? { tamu: true, ...(namaTamu() ? { nama: namaTamu() } : {}) } : { tamu: false, nama: namaAkun(u), email: u.email };
 const ada = {}; // uid: kapan catatannya terakhir ditulis (ms), 0 = belum ada
 async function terakhir(u) { if (!ada[u.uid]) { const d = await getDoc(acuan(u)); ada[u.uid] = d.exists() ? d.data().akhir.toMillis() : 0; } return ada[u.uid]; }
 const baru = (u, x) => ({ ...identitas(u), pertama: serverTimestamp(), akhir: serverTimestamp(), detik: 0, sesi: 0, alat, ...x });
@@ -66,6 +70,6 @@ export async function kirimSaran({ jenis, isi, versi }) {
   if (titip.setor) await titip.setor().catch(() => { });
   const u = await pemain(), w = writeBatch(db), s = serverTimestamp();
   if (await terakhir(u)) w.update(acuan(u), { ...identitas(u), akhir: s, saranAkhir: s }); else w.set(acuan(u), baru(u, { saranAkhir: s }));
-  w.set(doc(collection(db, 'saran')), { uid: u.uid, nama: u.isAnonymous ? '' : namaAkun(u), isi: isi.trim().slice(0, 2000), jenis, waktu: s, versi: versi || '', alat, selesai: false });
+  w.set(doc(collection(db, 'saran')), { uid: u.uid, nama: u.isAnonymous ? namaTamu() : namaAkun(u), isi: isi.trim().slice(0, 2000), jenis, waktu: s, versi: versi || '', alat, selesai: false });
   await w.commit(); ada[u.uid] = Date.now();
 }

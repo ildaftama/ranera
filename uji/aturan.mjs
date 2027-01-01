@@ -54,5 +54,8 @@ const ri=(k,x={},o=k)=>setDoc(doc(k.d,'rincian',o.uid),{isi:'{}',waktu:S(),...x}
 await T('rincian sendiri',true,()=>ri(b));await T('rincian orang',false,()=>ri(b,{},a));await T('rincian terlalu besar',false,()=>ri(b,{isi:'x'.repeat(20001)}));await T('rincian kunci lain',false,()=>ri(b,{x:1}));
 await T('rincian baca admin',true,()=>getDoc(doc(z.d,'rincian',b.uid)));await T('rincian baca orang',false,()=>getDoc(doc(a.d,'rincian',b.uid)));
 await T('angka quest dan hari',true,()=>updateDoc(p(b),{quest:2,bab:1,koin:90,hariN:increment(1),hariD:increment(700),akhir:S()}));await T('koin minus',false,()=>updateDoc(p(b),{koin:-1,akhir:S()}));await T('quest teks',false,()=>updateDoc(p(b),{quest:'2',akhir:S()}));
+const ta=(k,id,nama,uid=k.uid)=>setDoc(doc(k.d,'tamu',id),{uid,nama,waktu:S()});
+await T('nama tamu',true,()=>ta(c,'budi_kecil_x','Budi Kecil X'));await T('nama tamu lagi',true,()=>ta(c,'budi_kecil_x','Budi Kecil X'));await T('nama dipakai orang',false,()=>ta(b,'budi_kecil_x','budi kecil x'));await T('id tidak cocok',false,()=>ta(b,'lain','Budi'));await T('nama aneh',false,()=>ta(b,'<b>','<b>'));await T('atas nama orang lain',false,()=>ta(b,'siti','Siti',c.uid));
+await T('hapus nama orang',false,()=>deleteDoc(doc(b.d,'tamu','budi_kecil_x')));await T('hapus nama sendiri',true,()=>deleteDoc(doc(c.d,'tamu','budi_kecil_x')));await T('sesudah dihapus',true,()=>ta(b,'budi_kecil_x','budi kecil x'));
 await T('koleksi lain',false,()=>setDoc(doc(b.d,'lain','x'),{}));
 console.log('salah',salah);process.exit()

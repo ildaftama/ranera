@@ -1,8 +1,9 @@
 // Lapisan web untuk halaman game: akun di menu awal, simpanan online, lama main, dan kirim saran. Isi game tidak diubah.
 // G, RSMK, SMPN, TAS, tmpSl, dan hudSl adalah milik game; semuanya dipakai dengan hati-hati supaya game tetap jalan kalau namanya berubah.
-import { siap, saatAkun, google, namaAkun, masuk, keluar, pemain, catat, titip, auth } from './dasar.js';
+import { siap, saatAkun, google, namaAkun, namaTamu, keluar, pemain, catat, titip, auth } from './dasar.js';
 import { samakan, naikkan, adaBeda, kosongkan, KUNCI, meta } from './simpanan.js';
 import { detakHari, simpanHari, hariUtuh, buangHari, potret } from './rinci.js';
+import { pilihIdentitas, punyaIdentitas } from './tamu.js';
 import { E, tanya, jendela, jendelaSaran } from './jendela.js';
 
 const versi = 't' + VERSI_GAME, $ = i => document.getElementById(i), coba = (f, d) => { try { return f(); } catch { return d; } };
@@ -16,7 +17,7 @@ html body #judul .rnM [hidden]{display:none}html body #judul.masuk .rnM{opacity:
 html body #judul .rnM button{min-height:44px;max-width:38vw;padding:0 4px;border:0;border-radius:0;background:none;box-shadow:none;color:#efe6d3;font:700 clamp(16px,4.2vh,21px)/1.15 "Alegreya Sans",sans-serif;text-shadow:0 1px 4px #000,0 0 10px #000c;cursor:pointer;touch-action:manipulation;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body #judul .rnM button:focus-visible{outline:2px solid #efe6d3;outline-offset:2px}@media(hover:hover){html body #judul .rnM button:hover{color:#fff}}
 html body #judul .rnAI{position:absolute;right:calc(3.2vw + env(safe-area-inset-right));bottom:calc(1.2vh + env(safe-area-inset-bottom));z-index:3;margin:0;color:#d9ceb8;font:500 14px/1.2 "Alegreya Sans",sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;transition:opacity .32s}html body #judul.masuk .rnAI{opacity:0}` }); gaya._wU = gaya._tU = 1; document.head.append(gaya);
-const bAkun = E('button', { type: 'button', teks: 'Masuk dengan Google' }), bSaran = E('button', { type: 'button', teks: 'Kirim saran' }), bKeluar = E('button', { type: 'button', teks: 'Keluar' }), baris = E('div', { class: 'rnM' }, bSaran, bAkun, bKeluar); bAkun.id = 'rnAkun'; bKeluar.hidden = true;
+const bAkun = E('button', { type: 'button', teks: 'Masuk' }), bSaran = E('button', { type: 'button', teks: 'Kirim saran' }), bKeluar = E('button', { type: 'button', teks: 'Keluar' }), baris = E('div', { class: 'rnM' }, bSaran, bAkun, bKeluar); bAkun.id = 'rnAkun'; bKeluar.hidden = true;
 for (const k of ['pointerdown', 'touchstart', 'click']) baris.addEventListener(k, e => e.stopPropagation(), { passive: true });
 // game meminta layar penuh pada tiap sentuhan; permintaan itu membuat jendela login diblokir, jadi ditahan selama tombol akun dipakai
 const tahanPenuh = v => { if (window.LPN_) { if (v && !LPN_.rn) { LPN_.rn = 1; LPN_.rh = LPN_.henti; LPN_.henti = 1; } else if (!v && LPN_.rn) { LPN_.rn = 0; LPN_.henti = LPN_.rh; } } };
@@ -29,7 +30,7 @@ bSaran.addEventListener('click', () => jendelaSaran(versi));
 /* ---------- akun dan simpanan ---------- */
 let sibukMasuk = 0, akun = null, samaP = null, antre = Promise.resolve(), tKirim = 0, akhirKirim = 0, gagal = '';
 const giliran = f => (antre = antre.then(f, f)); // satu per satu
-const tulisAkun = s => { bAkun.textContent = s || (akun ? namaAkun(akun) : 'Masuk dengan Google'); bAkun.title = akun ? 'Akun dan simpanan online' : ''; bKeluar.hidden = !akun; };
+const tulisAkun = s => { bAkun.textContent = s || (akun ? namaAkun(akun) : namaTamu() || 'Masuk'); bAkun.title = akun ? 'Akun dan simpanan online' : ''; bKeluar.hidden = !akun; };
 const ringkas = q => `Hari ${(q.hr | 0) + 1}${q.n ? ', ' + q.n : ''}, ${new Date(q.t).toLocaleString('id-ID', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
 async function pilih(sat, online, sini, penuh) {
   const nama = sat === 'utama' ? 'Permainan' : 'Slot ' + sat;
@@ -51,6 +52,10 @@ function mulaiSama() {
 const lewat = new Set();
 J && J.addEventListener('click', e => {
   const b = e.target.closest('.mnT button'); if (!b || b.dataset.m === 'atur' || lewat.delete(b)) return;
+  if (!akun && !(akunTahu && namaTamu())) { // belum punya nama: memilih tamu atau Google dulu. Sesudah login Google, pemain memilih sendiri dari simpanan yang sudah disamakan
+    e.stopPropagation(); e.preventDefault(); if (menunggu) return; menunggu = 1;
+    (async () => { try { if (await Promise.race([punyaIdentitas(), new Promise(r => setTimeout(r, 6000))]) || await identitas() === 'tamu') setTimeout(() => b.click()); } finally { menunggu = 0; } })(); return;
+  }
   const perlu = samaP || (meta().uid && !akunTahu); if (!perlu) return;
   e.stopPropagation(); e.preventDefault(); if (menunggu) return; menunggu = 1;
   Promise.race([(async () => { await siap; await new Promise(r => setTimeout(r)); await samaP; })(), new Promise(r => setTimeout(r, 6000))]).then(async () => { while (document.querySelector('.rnJ')) await new Promise(r => setTimeout(r, 200)); menunggu = 0; lewat.add(b); b.click(); });
@@ -61,11 +66,11 @@ const unggah = () => { clearTimeout(tKirim); tKirim = 0; if (!akun) return; cons
 function jadwal(min = 4) { if (!akun || tKirim || samaP) return; tKirim = setTimeout(unggah, Math.max(min * 1000, akhirKirim + 30000 - Date.now())); }
 for (const n of ['setItem', 'removeItem']) { const _f = Storage.prototype[n]; Storage.prototype[n] = function (k, ...a) { _f.call(this, k, ...a); if (this === localStorage && KUNCI.includes(k)) jadwal(); }; }
 
+async function identitas() { sibukMasuk = 1; tahanPenuh(1); const v = await pilihIdentitas(); sibukMasuk = 0; tahanPenuh(0); tulisAkun(); if (v === 'google') pakaiAkun(auth.currentUser); else if (v && main()) setor(); return v; }
 bAkun.addEventListener('click', async () => {
   if (sibukMasuk) return;
   if (!akun) {
-    sibukMasuk = 1; tulisAkun('Membuka Google…'); const g = await masuk(); sibukMasuk = 0; tahanPenuh(0); tulisAkun();
-    if (g) tanya('Belum bisa masuk', g, [[1, 'Tutup', true]]); else if (google(auth.currentUser)) pakaiAkun(auth.currentUser); return;
+await identitas(); return;
   }
   tahanPenuh(0);
   const v = await tanya(namaAkun(akun), gagal || 'Permainan dan semua slotmu tersalin ke akun ini, jadi bisa dilanjutkan di HP atau komputer lain.', [['keluar', 'Keluar akun'], [0, 'Tutup', true]]);
