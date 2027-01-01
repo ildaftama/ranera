@@ -4,7 +4,7 @@ import { E, tanya } from './jendela.js';
 import { collection, doc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, getAggregate, count, sum } from 'firebase/firestore/lite';
 const $ = i => document.getElementById(i), P = collection(db, 'pemain'), KINI = 7 * 6e4, HAL = 100;
 const n = v => Number(v || 0).toLocaleString('id-ID'), ms = t => t && t.toMillis ? t.toMillis() : 0;
-const lama = d => { const m = Math.round((d || 0) / 60); return m < 1 ? (d ? 'kurang dari 1 menit' : '0 menit') : m < 60 ? m + ' menit' : `${Math.floor(m / 60)} jam${m % 60 ? ` ${m % 60} menit` : ''}`; };
+const lama = d => { const m = Math.round((d || 0) / 60); return m < 1 ? (d ? '< 1 menit' : '0 menit') : m < 60 ? m + ' menit' : `${Math.floor(m / 60)} jam${m % 60 ? ` ${m % 60} menit` : ''}`; };
 const tgl = (t, j = 1) => t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', ...(j ? { hour: '2-digit', minute: '2-digit' } : {}) }) : '';
 const lalu = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : m < 1440 ? Math.floor(m / 60) + ' jam lalu' : m < 10080 ? Math.floor(m / 1440) + ' hari lalu' : tgl(t, 0); };
 
