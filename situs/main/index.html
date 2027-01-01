@@ -1,7 +1,22 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>/* Selalu versi terbaru: membandingkan versi halaman ini dengan versi.json, lalu memuat ulang kalau berbeda.
+   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. 6671b4431e1c dan ../ diisi rakit-web.py */
+(() => {
+  const V = '6671b4431e1c', A = '../', K = 'ranSegar'; let t = 0;
+  const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,.rnM button:last-child') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
+  const cek = async () => {
+    if (document.hidden || sibuk() || Date.now() - t < 3e4) return; t = Date.now();
+    try {
+      const v = (await (await fetch(A + 'versi.json?' + t, { cache: 'no-store' })).json()).v; if (!v || v === V) return;
+      const [w, j] = (sessionStorage.getItem(K) || '').split(' '); if (w === v && Date.now() - j < 12e4) return; // baru saja dicoba
+      await fetch(location.pathname, { cache: 'reload' }); if (sibuk()) return; sessionStorage.setItem(K, v + ' ' + Date.now()); location.reload();
+    } catch (e) { }
+  };
+  cek(); document.addEventListener('visibilitychange', cek); addEventListener('pageshow', cek); setInterval(cek, 12e4);
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Ranera: Memory of the Blue Banner</title>
 <meta name="claude:search" content="Ranera: Memory of the Blue Banner, game petualangan 3D abad pertengahan berbahasa Indonesia yang dimainkan di HP (layar mendatar) atau komputer. Pemain menjadi Erenhart, mantan tentara bayaran yang membeli kebun tua di dekat kota Serena: bertani, berdagang, mengobrol dengan warga, menerima quest, dan bertarung melawan bandit serta goblin. Dunia low poly dengan kamera dari atas, mirip game RPG kehidupan desa.">
@@ -3801,6 +3816,6 @@ body.lagaPt #bosB{display:block!important;bottom:calc(16px + var(--sb,0px));widt
 </script>
 <script>for(const b of document.querySelectorAll("#judul button"))if(b.innerText.trim()==="Uji Coba"||b.textContent.trim()==="Uji Coba")b.remove();
 </script>
-<script type="module" src="../awan/game.js"></script>
+<script type="module" src="../awan/game.js?v=6671b4431e1c"></script>
 </body>
 </html>

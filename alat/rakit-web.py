@@ -44,4 +44,12 @@ with zipfile.ZipFile(os.path.join(H,'ranera-itch.zip'),'w',zipfile.ZIP_DEFLATED)
 # lapisan web (akun, simpanan online, lama main, saran) hanya untuk situs, tidak untuk zip itch
 t=open(p,encoding='utf-8').read(); i=t.rindex('</body>'); open(p,'w',encoding='utf-8').write(t[:i]+'<script type="module" src="../awan/game.js"></script>\n'+t[i:])
 subprocess.run(['node',os.path.join(D,'awan','bundel.mjs'),S,V]+(['uji'] if 'uji' in sys.argv[3:] else []),check=True)
+# tiap halaman tahu versinya sendiri (sidik isi situs) dan memuat ulang kalau versi.json sudah berbeda
+h=hashlib.sha256()
+for q in sorted(os.path.join(a,f) for a,_,b in os.walk(S) for f in b): h.update(os.path.relpath(q,S).encode()+open(q,'rb').read())
+h.update(open(os.path.join(D,'segar.js'),'rb').read()); W=h.hexdigest()[:12]; open(os.path.join(S,'versi.json'),'w').write('{"v":"%s"}'%W)
+for q,a in [('index.html',''),('kredit.html',''),('privasi.html',''),('admin/index.html','../'),('main/index.html','../')]:
+    q=os.path.join(S,q); t=open(q,encoding='utf-8').read(); g=open(os.path.join(D,'segar.js'),encoding='utf-8').read().replace('__V__',W).replace('__A__',a)
+    t,c=re.subn(r'(<meta charset=[^>]+>)',lambda m:m[1]+'<script>'+g+'</script>',t,count=1,flags=re.I); assert c==1,q
+    t=re.sub(r'(awan/(?:depan|admin|game)\.js)"',r'\1?v='+W+'"',t); open(q,'w',encoding='utf-8').write(t)
 print(len(F),'berkas,',round(sum(map(os.path.getsize,F))/1e6,1),'MB, terbesar',os.path.relpath(B,S),round(os.path.getsize(B)/1e6,1),'MB')

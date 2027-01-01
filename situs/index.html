@@ -1,10 +1,25 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="utf-8">
+<meta charset="utf-8"><script>/* Selalu versi terbaru: membandingkan versi halaman ini dengan versi.json, lalu memuat ulang kalau berbeda.
+   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. 6671b4431e1c dan  diisi rakit-web.py */
+(() => {
+  const V = '6671b4431e1c', A = '', K = 'ranSegar'; let t = 0;
+  const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,.rnM button:last-child') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
+  const cek = async () => {
+    if (document.hidden || sibuk() || Date.now() - t < 3e4) return; t = Date.now();
+    try {
+      const v = (await (await fetch(A + 'versi.json?' + t, { cache: 'no-store' })).json()).v; if (!v || v === V) return;
+      const [w, j] = (sessionStorage.getItem(K) || '').split(' '); if (w === v && Date.now() - j < 12e4) return; // baru saja dicoba
+      await fetch(location.pathname, { cache: 'reload' }); if (sibuk()) return; sessionStorage.setItem(K, v + ' ' + Date.now()); location.reload();
+    } catch (e) { }
+  };
+  cek(); document.addEventListener('visibilitychange', cek); addEventListener('pageshow', cek); setInterval(cek, 12e4);
+})();
+</script>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Ranera: Memory of the Blue Banner</title>
-<meta name="description" content="Game petualangan abad pertengahan di browser. Kelola kebun, kenali warga kota Serena, dan cari bangsawan yang membunuh keluargamu.">
+<meta name="description" content="Game petualangan abad pertengahan di browser. Kelola kebun, kenali warga kota Serena, dan tentukan jalanmu sendiri.">
 <meta name="claude:search" content="Halaman depan web game Ranera: Memory of the Blue Banner, RPG 3D abad pertengahan berbahasa Indonesia yang dimainkan di browser. Berisi gambar pembuka medan perang, satu hari di kota Serena dari pagi sampai malam, peta kota, cara main di HP dan komputer, dan tombol untuk mulai bermain.">
 <meta property="og:title" content="Ranera: Memory of the Blue Banner">
 <meta property="og:description" content="Game petualangan abad pertengahan, langsung dimainkan di browser.">
@@ -48,7 +63,7 @@ a{color:inherit;text-underline-offset:.2em}
 #judul{position:absolute;z-index:1;left:var(--tepi);right:var(--tepi);bottom:clamp(40px,11vh,120px)}
 h1{font-size:clamp(84px,12vw,176px);line-height:.82;text-shadow:0 3px 18px #000a}
 h1 span{display:block;font-size:.3em;line-height:1.1;margin-top:.45em;color:var(--perak)}
-#judul p{margin:22px 0 26px;max-width:20em;font-size:21px;line-height:1.42;text-shadow:0 1px 6px #000}
+#judul .main{margin-top:26px}#judul p{margin:12px 0 0;font-size:18px;font-weight:700;text-shadow:0 1px 6px #000}
 
 /* satu hari di Serena */
 .kepala{padding:clamp(56px,8vw,112px) var(--tepi) clamp(32px,4vw,56px)}
@@ -103,7 +118,7 @@ footer p{max-width:60em}footer p+p{margin-top:8px}footer .ai{color:#efe6d3;font-
 @media(max-width:760px){
  #buka{max-height:none}
  #buka::after{background:linear-gradient(0deg,var(--arang) 6%,#15110ee0 36%,#15110e00 66%)}
- #judul{bottom:32px}#judul p{font-size:19px;margin:16px 0 20px}
+ #judul{bottom:32px}#judul .main{margin-top:20px}
  h1{font-size:clamp(76px,25vw,120px)}
  .jam img{height:auto;aspect-ratio:4/3}
  .jam::after{display:none}
@@ -124,8 +139,8 @@ footer p{max-width:60em}footer p+p{margin-top:8px}footer .ai{color:#efe6d3;font-
   <p id="ps" role="status"></p>
   <div id="judul">
     <h1>Ranera <span>Memory of the Blue Banner</span></h1>
-    <p>Keluargamu dibunuh seorang bangsawan. Kau tidak tahu siapa dia. Yang kau ingat hanya benderanya.</p>
     <a class="main mulai" href="main/">Mainkan di browser</a>
+    <p class="ai">Dibuat menggunakan AI Claude</p>
   </div>
 </header>
 
@@ -133,7 +148,7 @@ footer p{max-width:60em}footer p+p{margin-top:8px}footer .ai{color:#efe6d3;font-
   <section>
     <div class="kepala">
       <h2>Satu hari di Serena</h2>
-      <p>Kau adalah Erenhart, mantan tentara bayaran. Kau membeli kebun tua di dekat kota Serena dan menyamar jadi petani, supaya bisa mencari pembunuh itu tanpa dicurigai.</p>
+      <p>Kau adalah Erenhart, mantan tentara bayaran yang membeli kebun tua di dekat kota Serena dan memulai hidup sebagai petani.</p>
     </div>
     <article class="jam sapu">
       <img src="gambar/pekerja.webp" alt="Tiga pekerja merawat petak kubis di kebun" loading="lazy">
@@ -225,6 +240,6 @@ footer p{max-width:60em}footer p+p{margin-top:8px}footer .ai{color:#efe6d3;font-
     if(!diam&&tampak)hujan(Math.min(.05,(t-t0)/1000));t0=t;requestAnimationFrame(gambar)};requestAnimationFrame(gambar);
 }
 </script>
-<script type="module" src="awan/depan.js"></script>
+<script type="module" src="awan/depan.js?v=6671b4431e1c"></script>
 </body>
 </html>

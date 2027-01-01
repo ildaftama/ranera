@@ -1,5 +1,20 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data apa yang dicatat Ranera</title>
+<html lang="id"><head><meta charset="utf-8"><script>/* Selalu versi terbaru: membandingkan versi halaman ini dengan versi.json, lalu memuat ulang kalau berbeda.
+   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. 6671b4431e1c dan  diisi rakit-web.py */
+(() => {
+  const V = '6671b4431e1c', A = '', K = 'ranSegar'; let t = 0;
+  const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,.rnM button:last-child') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
+  const cek = async () => {
+    if (document.hidden || sibuk() || Date.now() - t < 3e4) return; t = Date.now();
+    try {
+      const v = (await (await fetch(A + 'versi.json?' + t, { cache: 'no-store' })).json()).v; if (!v || v === V) return;
+      const [w, j] = (sessionStorage.getItem(K) || '').split(' '); if (w === v && Date.now() - j < 12e4) return; // baru saja dicoba
+      await fetch(location.pathname, { cache: 'reload' }); if (sibuk()) return; sessionStorage.setItem(K, v + ' ' + Date.now()); location.reload();
+    } catch (e) { }
+  };
+  cek(); document.addEventListener('visibilitychange', cek); addEventListener('pageshow', cek); setInterval(cek, 12e4);
+})();
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><title>Data apa yang dicatat Ranera</title>
 <style>@font-face{font-family:"Pirata One";src:url(pirata-one-latin-400-normal.woff2)}@font-face{font-family:"Alegreya Sans";src:url(alegreya-sans-latin-500-normal.woff2)}
 :root{color-scheme:dark}body{margin:0;padding:48px clamp(20px,5.5vw,88px);background:#15110e;color:#efe6d3;font:18px/1.55 "Alegreya Sans",system-ui,sans-serif}h1,h2{font-family:"Pirata One",serif;font-weight:400;line-height:1.1}h1{font-size:48px;margin:24px 0}h2{font-size:30px;margin:32px 0 8px}p{max-width:38em;margin:0 0 10px}a{color:#c3cedb}</style></head>
 <body><a href="index.html">Kembali ke halaman depan</a><h1>Data apa yang dicatat</h1>

@@ -1,5 +1,20 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin Ranera</title>
+<html lang="id"><head><meta charset="utf-8"><script>/* Selalu versi terbaru: membandingkan versi halaman ini dengan versi.json, lalu memuat ulang kalau berbeda.
+   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. 6671b4431e1c dan ../ diisi rakit-web.py */
+(() => {
+  const V = '6671b4431e1c', A = '../', K = 'ranSegar'; let t = 0;
+  const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,.rnM button:last-child') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
+  const cek = async () => {
+    if (document.hidden || sibuk() || Date.now() - t < 3e4) return; t = Date.now();
+    try {
+      const v = (await (await fetch(A + 'versi.json?' + t, { cache: 'no-store' })).json()).v; if (!v || v === V) return;
+      const [w, j] = (sessionStorage.getItem(K) || '').split(' '); if (w === v && Date.now() - j < 12e4) return; // baru saja dicoba
+      await fetch(location.pathname, { cache: 'reload' }); if (sibuk()) return; sessionStorage.setItem(K, v + ' ' + Date.now()); location.reload();
+    } catch (e) { }
+  };
+  cek(); document.addEventListener('visibilitychange', cek); addEventListener('pageshow', cek); setInterval(cek, 12e4);
+})();
+</script><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin Ranera</title>
 <link rel="icon" href="../gambar/lambang-serena.svg">
 <style>
 @font-face{font-family:"Pirata One";src:url(../pirata-one-latin-400-normal.woff2) format("woff2")}
@@ -51,5 +66,5 @@ h3{margin:0 0 6px;font:400 26px/1.1 "Pirata One",serif}h4{margin:14px 0 2px;font
     <section><div class="jdl"><h2>Siapa yang main</h2><input type="search" id="cari" placeholder="Cari nama atau email" aria-label="Cari pemain"><select id="urut" aria-label="Urutan"><option value="akhir">Terakhir main</option><option value="detik">Paling lama main</option><option value="pertama">Pemain terbaru</option><option value="quest">Quest terbanyak</option><option value="koin">Koin terbanyak</option></select><button class="tx" id="bCsv">Unduh CSV</button></div><div class="gl"><table id="tabel"><thead><tr><th>Pemain</th><th class="n">Lama main</th><th>Hari di game</th><th class="n">Quest selesai</th><th class="n">Koin</th><th class="n">Nyata per hari game</th><th>Terakhir main</th><th><span class="sr-only">Rincian</span></th></tr></thead><tbody></tbody></table></div><button class="tx" id="bLagi" hidden>Tampilkan lebih banyak</button></section>
   </main>
 </div>
-<script type="module" src="../awan/admin.js"></script>
+<script type="module" src="../awan/admin.js?v=6671b4431e1c"></script>
 </body></html>

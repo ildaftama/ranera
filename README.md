@@ -14,3 +14,7 @@ Web game Ranera. Terpisah sepenuhnya dari project lain: repositori ini punya sit
 - `alat/suara/` berisi rekaman cutscene yang tidak ikut di zip game. `rakit-web.py` memakainya untuk mengisi yang kurang, dan berhenti kalau ada yang tidak ditemukan.
 - `alat/awan/rinci.js` membaca quest, koin, dan lama nyata tiap hari di game. Hasilnya ditulis ke koleksi `rincian`, ditampilkan di halaman admin.
 - Kalau `firestore.rules` berubah, terbitkan dulu di Firebase Console sebelum menayangkan situs.
+
+## Versi terbaru otomatis
+
+`rakit-web.py` memberi setiap rakitan kode versi (sidik isi situs) di `situs/versi.json` dan di tiap halaman. `alat/segar.js` membandingkan keduanya waktu halaman dibuka, lalu memuat ulang kalau berbeda. Halaman tidak dimuat ulang selagi orang bermain.
