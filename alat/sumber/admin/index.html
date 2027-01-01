@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Admin Ranera</title>
+<link rel="icon" href="../gambar/lambang-serena.svg">
+<style>
+@font-face{font-family:"Pirata One";src:url(../pirata-one-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:500;src:url(../alegreya-sans-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:"Alegreya Sans";font-weight:700;src:url(../alegreya-sans-latin-700-normal.woff2) format("woff2")}
+:root{color-scheme:dark;--arang:#15110e;--tulang:#efe6d3;--redup:#b9ad97;--perak:#c3cedb;--biru:#6f9bdc;--garis:#3a3027;--tepi:clamp(18px,4.5vw,72px);--rn-merah:url(../gambar/merah.webp);--rn-sapu:url(../gambar/sapu.webp)}
+*{box-sizing:border-box;min-width:0}html{background:var(--arang)}
+body{margin:0;min-height:100vh;color:var(--tulang);font:500 17px/1.45 "Alegreya Sans",system-ui,sans-serif;background:var(--arang)}
+h1,h2{font-family:"Pirata One",serif;font-weight:400;line-height:1;margin:0}h1{font-size:clamp(38px,5vw,54px)}h2{font-size:34px}p{margin:0}[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer}:focus-visible{outline:2px solid var(--perak);outline-offset:3px}
+.ut{min-height:50px;padding:8px 46px 11px 24px;border:0;background:var(--rn-merah) center/100% 100% no-repeat;color:#fff;font-weight:700;font-size:20px;text-shadow:0 1px 2px #0008}
+.tx{min-height:44px;padding:0;border:0;background:none;font-weight:700;color:var(--perak)}.tx:hover{text-decoration:underline}.ut:hover{filter:brightness(1.18)}
+#masuk{min-height:100vh;display:grid;align-content:end;padding:0 var(--tepi) 12vh;background:linear-gradient(90deg,#0d0a09e0,#0d0a0900 70%),linear-gradient(0deg,var(--arang),#15110e00 45%),url(../gambar/wajah.webp) 65% 25%/cover no-repeat,#3a2a22}
+#masuk p{max-width:24em;margin:14px 0 22px;font-size:20px}#masuk .ut{justify-self:start}#masuk .galat{margin:14px 0 0;color:#ffc2b0}.galat:empty{display:none}
+header{position:relative;display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;padding:20px var(--tepi) 40px;background:#1b3566}
+header::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:44px;background:url(../gambar/tepi.webp) 0 0/1600px 44px repeat-x;transform:scaleY(-1)}
+header img{width:54px}header h1{margin-right:auto}header .tx{color:#fff;position:relative;z-index:1}
+main{padding:12px var(--tepi) 80px}main>section+section{margin-top:56px}
+#angka{display:flex;flex-wrap:wrap;gap:22px clamp(28px,5vw,76px);margin:0}#angka div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+#angka dt{color:var(--redup)}#angka dd{margin:0;font-weight:700;font-size:clamp(30px,3.4vw,42px);line-height:1.1}#angka dd small{font-size:.55em}
+.jdl{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin-bottom:14px}.jdl h2{margin-right:auto}
+#grafik{position:relative}#grafik svg{display:block;width:100%;height:210px;overflow:visible}#grafik text{fill:var(--redup);font-size:14px}
+#grafik g:hover .b,#grafik g:focus .b{fill:#a9c6f2}#grafik g{outline:none}
+#ket{position:absolute;top:0;left:0;padding:7px 11px;background:#efe6d3;color:#1f1811;font-weight:700;font-size:15px;line-height:1.25;white-space:nowrap;pointer-events:none}
+details{margin-top:10px;color:var(--redup)}details table{max-width:420px}summary{cursor:pointer;min-height:36px}
+.sr{padding:16px 0;border-top:1px solid var(--garis);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px}.sr p{white-space:pre-wrap;overflow-wrap:anywhere;max-width:44em;font-size:18px}.sr .m{color:var(--redup)}.sr .m b{color:var(--tulang)}.sr .a{grid-row:1/3;grid-column:2;display:flex;gap:18px}.sr.ok p{color:var(--redup)}
+.gl{overflow-x:auto}table{width:100%;border-collapse:collapse}th{font-weight:700;color:var(--redup);text-align:left}th,td{padding:10px 18px 10px 0;border-top:1px solid var(--garis);vertical-align:top}thead th{border:0}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}td small{display:block;color:var(--redup);font-size:15px;overflow-wrap:anywhere}.kini{color:#9fd08a;font-weight:700}
+input[type=search],select{min-height:44px;padding:6px 12px;border:0;border-bottom:2px solid #8a7a5f;background:#efe6d314}select option{background:#241d17}
+.ksg{color:var(--redup);padding:10px 0}
+@media(max-width:700px){#masuk{background-position:0 0,0 0,24% 0}.sr{grid-template-columns:1fr}.sr .a{grid-row:auto;grid-column:1}#tabel thead{display:none}#tabel tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;padding:12px 0;border-top:1px solid var(--garis)}#tabel td{padding:0;border:0;text-align:left}#tabel td:first-child{grid-column:1/3}#tabel td::before{content:attr(data-n) " ";color:var(--redup)}#tabel td:first-child::before{content:none}input[type=search]{width:100%}}
+</style></head>
+<body>
+<section id="masuk"><h1>Admin Ranera</h1><p id="mTeks">Memeriksa akun.</p><button class="ut" id="bMasuk" hidden>Masuk dengan Google</button><p class="galat" id="mGalat" role="alert"></p></section>
+<div id="isi" hidden>
+  <header><img src="../gambar/lambang-serena.svg" alt=""><h1>Admin Ranera</h1><button class="tx" id="bSegar">Muat ulang</button><button class="tx" id="bKeluar">Keluar</button></header>
+  <main>
+    <section aria-label="Ringkasan"><dl id="angka"></dl><p class="galat" id="galat" role="alert"></p></section>
+    <section><div class="jdl"><h2>Pemain per hari</h2></div><div id="grafik"></div><details><summary>Lihat sebagai tabel</summary><div id="grafikT"></div></details></section>
+    <section><div class="jdl"><h2>Saran pemain</h2><select id="sSaran" aria-label="Saringan saran"><option value="0">Belum selesai</option><option value="1">Semua</option></select></div><div id="saran"></div></section>
+    <section><div class="jdl"><h2>Siapa yang main</h2><input type="search" id="cari" placeholder="Cari nama atau email" aria-label="Cari pemain"><select id="urut" aria-label="Urutan"><option value="akhir">Terakhir main</option><option value="detik">Paling lama main</option><option value="pertama">Pemain terbaru</option></select><button class="tx" id="bCsv">Unduh CSV</button></div><div class="gl"><table id="tabel"><thead><tr><th>Pemain</th><th class="n">Lama main</th><th class="n">Kali main</th><th>Hari di game</th><th>Perangkat</th><th>Terakhir main</th><th>Pertama main</th></tr></thead><tbody></tbody></table></div><button class="tx" id="bLagi" hidden>Tampilkan lebih banyak</button></section>
+  </main>
+</div>
+<script type="module" src="../awan/admin.js"></script>
+</body></html>

@@ -1,15 +1,95 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{db}/documents {
-    // tiap pemain hanya bisa membaca dan menulis simpanannya sendiri
-    match /pemain/{uid}/simpanan/{slot} {
-      allow read, delete: if request.auth != null && request.auth.uid == uid;
-      allow create, update: if request.auth != null && request.auth.uid == uid
-        && slot.size() <= 24
-        && request.resource.data.keys().hasOnly(['isi', 'waktu', 'versi'])
-        && request.resource.data.isi is string
-        && request.resource.data.isi.size() < 900000
+    function milik(uid) { return request.auth != null && request.auth.uid == uid; }
+    // admin = akun Google yang emailnya ada di koleksi admin. Koleksi itu hanya bisa diisi dari Firebase Console.
+    function admin() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.firebase.sign_in_provider == 'google.com'
+        && exists(/databases/$(db)/documents/admin/$(request.auth.token.email));
+    }
+
+    // ringkasan tiap pemain: dibaca pemiliknya dan admin
+    match /pemain/{uid} {
+      function bentuk() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['nama', 'email', 'tamu', 'pertama', 'akhir', 'detik', 'sesi', 'hari', 'tempat', 'versi', 'alat', 'saranAkhir'])
+          && d.keys().hasAll(['tamu', 'pertama', 'akhir', 'detik', 'sesi'])
+          && d.akhir == request.time
+          && d.tamu is bool && d.tamu == (request.auth.token.firebase.sign_in_provider == 'anonymous')
+          && d.detik is int && d.sesi is int
+          && d.get('nama', '') is string && d.get('nama', '').size() <= 80
+          && (!('email' in d) || d.email == request.auth.token.email)
+          && d.get('hari', 0) is int && d.get('hari', 0) >= 0 && d.get('hari', 0) < 100000
+          && d.get('tempat', '') is string && d.get('tempat', '').size() <= 60
+          && d.get('versi', '') is string && d.get('versi', '').size() <= 20
+          && d.get('alat', '') in ['', 'HP', 'Komputer'];
+      }
+      allow read: if milik(uid) || admin();
+      allow create: if milik(uid) && bentuk()
+        && request.resource.data.pertama == request.time
+        && request.resource.data.detik == 0 && request.resource.data.sesi <= 1;
+      // lama main hanya boleh bertambah, paling banyak sebesar waktu yang benar-benar lewat
+      allow update: if milik(uid) && bentuk()
+        && request.resource.data.pertama == resource.data.pertama
+        && request.resource.data.sesi >= resource.data.sesi && request.resource.data.sesi <= resource.data.sesi + 1
+        && request.resource.data.detik >= resource.data.detik
+        && request.resource.data.detik <= resource.data.detik + 660
+        && request.time >= resource.data.akhir + duration.value(request.resource.data.detik - resource.data.detik, 's') - duration.value(20, 's')
+        && request.resource.data.get('saranAkhir', null) in [resource.data.get('saranAkhir', null), request.time];
+
+      // simpanan permainan: hanya pemiliknya, admin juga tidak bisa membukanya
+      match /simpanan/{slot} {
+        allow read, delete: if milik(uid);
+        allow create, update: if milik(uid)
+          && request.auth.token.firebase.sign_in_provider != 'anonymous'
+          && slot in ['indeks', 'R', 'O', '1', '2', '3', '4', '5', '6', 'C']
+          && request.resource.data.keys().hasOnly(['isi', 'waktu', 'versi'])
+          && request.resource.data.keys().hasAll(['isi', 'waktu', 'versi'])
+          && request.resource.data.isi is string && request.resource.data.isi.size() < 900000
+          && request.resource.data.versi is int
+          && request.resource.data.waktu == request.time;
+      }
+    }
+
+    // lama main per hari, satu dokumen per pemain per hari: TTTTBBHH_uid
+    match /harian/{id} {
+      allow read: if admin();
+      allow create, update: if request.auth != null
+        && id == request.resource.data.tgl + '_' + request.auth.uid
+        && request.resource.data.keys().hasOnly(['tgl', 'uid', 'detik', 'waktu'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.tgl.matches('20[0-9]{6}')
+        && request.resource.data.detik is int && request.resource.data.detik >= 0 && request.resource.data.detik <= 90000
         && request.resource.data.waktu == request.time;
+    }
+
+    // saran pemain: semua akun boleh mengirim, satu per menit; hanya admin yang membaca
+    match /saran/{id} {
+      allow read, delete: if admin();
+      allow create: if request.auth != null
+        && request.resource.data.keys().hasOnly(['uid', 'nama', 'isi', 'jenis', 'waktu', 'versi', 'alat', 'selesai'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.nama is string && request.resource.data.nama.size() <= 80
+        && request.resource.data.isi is string && request.resource.data.isi.size() >= 3 && request.resource.data.isi.size() <= 2000
+        && request.resource.data.jenis in ['Saran', 'Bug', 'Pujian']
+        && request.resource.data.versi is string && request.resource.data.versi.size() <= 20
+        && request.resource.data.alat in ['HP', 'Komputer']
+        && request.resource.data.selesai == false
+        && request.resource.data.waktu == request.time
+        && getAfter(/databases/$(db)/documents/pemain/$(request.auth.uid)).data.saranAkhir == request.time
+        && (!exists(/databases/$(db)/documents/pemain/$(request.auth.uid))
+            || !('saranAkhir' in get(/databases/$(db)/documents/pemain/$(request.auth.uid)).data)
+            || get(/databases/$(db)/documents/pemain/$(request.auth.uid)).data.saranAkhir < request.time - duration.value(60, 's'));
+      allow update: if admin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['selesai'])
+        && request.resource.data.selesai is bool;
+    }
+
+    // admin hanya bisa mengecek namanya sendiri
+    match /admin/{email} {
+      allow get: if request.auth != null && request.auth.token.get('email', '') == email && admin();
     }
     match /{semua=**} { allow read, write: if false; }
   }

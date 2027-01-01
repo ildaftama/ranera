@@ -1,0 +1,54 @@
+import {initializeApp} from 'firebase/app';
+import {getAuth,connectAuthEmulator,signInAnonymously,signInWithCredential,GoogleAuthProvider,linkWithCredential} from 'firebase/auth';
+import {getFirestore,connectFirestoreEmulator,doc,setDoc,updateDoc,getDoc,getDocs,collection,serverTimestamp,increment,writeBatch,deleteDoc,query,orderBy,limit,getAggregate,count,average,sum} from 'firebase/firestore/lite';
+import {setLogLevel} from 'firebase/app';setLogLevel('silent');
+let n=0;const P='demo-ranera';
+async function klien(f){const a=initializeApp({apiKey:'x',projectId:P},'k'+n++);const au=getAuth(a);connectAuthEmulator(au,'http://127.0.0.1:9099',{disableWarnings:true});const d=getFirestore(a);connectFirestoreEmulator(d,'127.0.0.1',8085);const u=(await f(au)).user;return{au,d,u,uid:u.uid}}
+const G=(e,v=true)=>GoogleAuthProvider.credential(JSON.stringify({sub:'s'+e,email:e,email_verified:v,name:'N '+e}));
+const admin=(p,b)=>fetch(`http://127.0.0.1:8085/v1/projects/${P}/databases/(default)/documents/${p}`,{method:'PATCH',headers:{Authorization:'Bearer owner','content-type':'application/json'},body:JSON.stringify(b||{fields:{}})});
+await fetch(`http://127.0.0.1:8085/emulator/v1/projects/${P}/databases/(default)/documents`,{method:'DELETE'});
+await admin('admin/bos@x.id');
+let salah=0;async function T(nama,mau,f){let ok=true,m='';try{await f()}catch(e){ok=false;m=e.code||e.message}
+ const b=ok===mau;if(!b)salah++;console.log(b?'ok  ':'SALAH',nama,mau?'boleh':'ditolak',b?'':m)}
+const S=serverTimestamp;
+const a=await klien(signInAnonymously),b=await klien(x=>signInWithCredential(x,G('b@x.id'))),z=await klien(x=>signInWithCredential(x,G('bos@x.id')));
+const pem=(k,x={})=>({tamu:k.u.isAnonymous,nama:'N',pertama:S(),akhir:S(),detik:0,sesi:1,alat:'HP',versi:'t173',...x});
+const p=(k,o=k)=>doc(k.d,'pemain',o.uid);
+await T('tamu buat',true,()=>setDoc(p(a),pem(a)));
+await T('buat detik 999',false,()=>setDoc(p(b),pem(b,{detik:999})));
+await T('google buat+email',true,()=>setDoc(p(b),pem(b,{email:'b@x.id'})));
+await T('email palsu',false,()=>updateDoc(p(b),{email:'bos@x.id',akhir:S()}));
+await T('tulis orang lain',false,()=>updateDoc(p(a,b),{akhir:S()}));
+await T('tambah 15 detik',true,()=>updateDoc(p(b),{detik:increment(15),akhir:S()}));
+await T('tambah 300 langsung',false,()=>updateDoc(p(b),{detik:increment(300),akhir:S()}));
+await T('kurangi',false,()=>updateDoc(p(b),{detik:increment(-5),akhir:S()}));
+await T('baca sendiri',true,()=>getDoc(p(b)));
+await T('baca orang',false,()=>getDoc(p(b,a)));
+await T('daftar bukan admin',false,()=>getDocs(collection(b.d,'pemain')));
+await T('daftar admin',true,()=>getDocs(query(collection(z.d,'pemain'),orderBy('akhir','desc'),limit(50))));
+await T('agregat admin',true,async()=>{const r=await getAggregate(collection(z.d,'pemain'),{n:count(),r:average('detik'),j:sum('detik')});console.log(r.data())});
+await T('agregat bukan admin',false,()=>getAggregate(collection(b.d,'pemain'),{n:count()}));
+const sim=(k,s,o=k)=>doc(k.d,'pemain',o.uid,'simpanan',s);
+await T('simpan google',true,()=>setDoc(sim(b,'R'),{isi:'p:x',waktu:S(),versi:173}));
+await T('simpan tamu',false,()=>setDoc(sim(a,'R'),{isi:'p:x',waktu:S(),versi:173}));
+await T('slot asing',false,()=>setDoc(sim(b,'Z'),{isi:'p:x',waktu:S(),versi:173}));
+await T('admin baca simpanan',false,()=>getDoc(sim(z,'R',b)));
+await T('hapus simpanan',true,()=>deleteDoc(sim(b,'R')));
+const H=(k,u=k.uid,d=5)=>setDoc(doc(k.d,'harian','20270101_'+k.uid),{tgl:'20270101',uid:u,detik:increment(d),waktu:S()},{merge:true});
+await T('harian',true,()=>H(a));await T('harian tambah',true,()=>H(a));await T('harian uid lain',false,()=>H(a,b.uid));
+await T('harian admin',true,()=>getDocs(collection(z.d,'harian')));await T('harian bukan admin',false,()=>getDocs(collection(a.d,'harian')));
+const sar=(k,x={},pakai=true,baru)=>{const w=writeBatch(k.d);if(pakai)baru?w.set(p(k),pem(k,{sesi:0,saranAkhir:S()})):w.update(p(k),{saranAkhir:S(),akhir:S()});w.set(doc(collection(k.d,'saran')),{uid:k.uid,nama:'N',isi:'halo halo',jenis:'Saran',waktu:S(),versi:'t173',alat:'HP',selesai:false,...x});return w.commit()};
+await T('saran tanpa jeda-catat',false,()=>sar(a,{},false));
+await T('saran tamu',true,()=>sar(a));await T('saran lagi <1 menit',false,()=>sar(a));
+const c=await klien(signInAnonymously);await T('saran pemain baru',true,()=>sar(c,{},true,true));
+await T('saran uid palsu',false,()=>sar(b,{uid:a.uid}));
+await T('saran baca bukan admin',false,()=>getDocs(collection(b.d,'saran')));
+let s;await T('saran baca admin',true,async()=>{s=(await getDocs(collection(z.d,'saran'))).docs});
+await T('tandai selesai',true,()=>updateDoc(s[0].ref,{selesai:true}));await T('ubah isi',false,()=>updateDoc(s[0].ref,{isi:'xxx'}));
+await T('hapus saran admin',true,()=>deleteDoc(s[1].ref));
+await T('admin cek diri',true,()=>getDoc(doc(z.d,'admin','bos@x.id')));
+await T('bukan admin cek',false,()=>getDoc(doc(b.d,'admin','b@x.id')));
+await T('bukan admin jadi admin',false,()=>setDoc(doc(b.d,'admin','b@x.id'),{}));await T('admin tambah admin',false,()=>setDoc(doc(z.d,'admin','b@x.id'),{}));
+await T('tamu jadi google',true,async()=>{await linkWithCredential(a.u,G('a@x.id'));await a.u.getIdToken(true);await updateDoc(p(a),{tamu:false,email:'a@x.id',nama:'A',akhir:S()})});
+await T('koleksi lain',false,()=>setDoc(doc(b.d,'lain','x'),{}));
+console.log('salah',salah);process.exit()

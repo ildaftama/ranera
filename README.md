@@ -2,7 +2,9 @@
 Web game Ranera. Terpisah sepenuhnya dari project lain: repositori ini punya situs dan project Firebase sendiri.
 
 - `situs/`: yang ditayangkan. Halaman depan di akar, game di `situs/main/`. Jangan disunting tangan, selalu hasil rakitan.
-- `alat/sumber/`: sumber halaman depan.
-- `alat/rakit-web.py <zip game> <folder kosong>`: merakit `situs/` dari zip game terbaru.
-- `firestore.rules`: aturan akses simpanan pemain.
+- `alat/sumber/`: sumber halaman depan, halaman admin (`admin/`), kredit, dan halaman data.
+- `alat/awan/`: login Google, simpanan online, pencatat lama main, form saran, dan isi halaman admin. Dibundel ke `situs/awan/`.
+- `alat/rakit-web.py <zip game> <folder kosong>`: merakit `situs/` dari zip game terbaru. Sekali saja sebelumnya: `npm i esbuild firebase` di folder `alat/`. Tambahkan `uji` di akhir untuk memakai emulator Firebase.
+- `firestore.rules`: aturan akses data. Perubahan di sini harus diterbitkan juga di Firebase Console. Yang boleh membuka `/admin/` adalah akun Google yang emailnya menjadi nama dokumen di koleksi `admin` (diisi dari Firebase Console).
+- `uji/`: uji aturan dan uji penyamaan simpanan dengan emulator.
 - `.github/workflows/situs.yml`: menayangkan `situs/` ke GitHub Pages, hanya kalau dijalankan dari tab Actions.

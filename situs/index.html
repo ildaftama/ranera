@@ -15,25 +15,35 @@
 @font-face{font-family:"Pirata One";src:url(pirata-one-latin-400-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Alegreya Sans";font-weight:500;src:url(alegreya-sans-latin-500-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Alegreya Sans";font-weight:700;src:url(alegreya-sans-latin-700-normal.woff2) format("woff2");font-display:swap}
-:root{color-scheme:dark;--arang:#15110e;--tulang:#efe6d3;--perak:#c3cedb;--biru:#1b3566;--tepi:clamp(20px,5.5vw,88px)}
+:root{color-scheme:dark;--rn-merah:url(gambar/merah.webp);--rn-sapu:url(gambar/sapu.webp);--arang:#15110e;--tulang:#efe6d3;--perak:#c3cedb;--biru:#1b3566;--tepi:clamp(20px,5.5vw,88px)}
 *{box-sizing:border-box;min-width:0}
-html{background:var(--arang)}
+html{background:var(--arang);scroll-padding-top:24px}
 body{margin:0;background:var(--arang);color:var(--tulang);font:500 19px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Pirata One",serif;font-weight:400;line-height:1;margin:0;text-wrap:balance}
 h2{font-size:clamp(36px,4.6vw,60px)}
 p{margin:0;max-width:34em;text-wrap:pretty}
 img{display:block;max-width:100%}
 a{color:inherit;text-underline-offset:.2em}
+.sapu{position:relative}
+.sapu::before{content:"";position:absolute;z-index:2;left:0;right:0;top:-1px;height:44px;background:url(gambar/tepi.webp) 0 0/1600px 44px repeat-x;pointer-events:none}
 :focus-visible{outline:3px solid var(--perak);outline-offset:4px}
 
 /* tombol: sapuan merah yang sama dengan menu game */
 .main{display:inline-block;padding:16px 62px 18px 30px;background:url(gambar/merah.webp) center/100% 100% no-repeat;color:#fff;font-weight:700;font-size:23px;line-height:1.2;text-decoration:none;text-shadow:0 1px 3px #0009;transition:filter .15s}
 .main:hover{filter:brightness(1.2)}
 
+/* baris atas */
+#atas{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;justify-content:flex-end;gap:4px clamp(16px,2.4vw,36px);padding:18px var(--tepi)}
+#atas a,#atas button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#fff;font:700 18px/1.2 "Alegreya Sans",system-ui,sans-serif;text-decoration:none;text-shadow:0 1px 5px #000,0 0 14px #000a;cursor:pointer}
+#atas a:hover,#atas button:hover{text-decoration:underline;text-decoration-thickness:2px}
+#akun{max-width:min(38vw,16em)}#akun span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#ps{position:absolute;z-index:2;right:var(--tepi);top:66px;max-width:24em;padding:0;color:#ffd0c0;text-shadow:0 1px 4px #000}
+
 /* pembuka */
 #buka{position:relative;height:100vh;height:100svh;min-height:560px;max-height:1100px;overflow:hidden;background:#1d1613}
 #latar{position:absolute;width:2400px;height:1108px;transform-origin:0 0;background:url(gambar/gelap.webp) 0 0/100% 100%}
-#latar canvas{position:absolute}
+#latar canvas,#latar img{position:absolute}#latar img{inset:0;width:100%;height:100%;max-width:none;opacity:0;mix-blend-mode:screen}
+#hujan{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #buka::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0d0a09d9,#0d0a0973 34%,#0d0a0900 60%),linear-gradient(0deg,var(--arang),#15110e00 22%)}
 #judul{position:absolute;z-index:1;left:var(--tepi);right:var(--tepi);bottom:clamp(40px,11vh,120px)}
 h1{font-size:clamp(84px,12vw,176px);line-height:.82;text-shadow:0 3px 18px #000a}
@@ -46,8 +56,11 @@ h1 span{display:block;font-size:.3em;line-height:1.1;margin-top:.45em;color:var(
 .jam{position:relative;display:grid;align-items:end;overflow:hidden}
 .jam>*{grid-area:1/1}
 .jam img{width:100%;height:clamp(420px,46.2vw,820px);object-fit:cover}
+/* bekas sapuan di bawah gambar */
+.bawah::after,.jam .bwh{content:"";position:absolute;z-index:2;left:0;right:0;bottom:-1px;height:44px;background:url(gambar/tepi.webp) 700px 0/1600px 44px repeat-x;transform:scaleY(-1);pointer-events:none}
 .jam::after{content:"";grid-area:1/1;align-self:stretch;background:linear-gradient(90deg,#0d0a09eb,#0d0a09b8 30%,#0d0a0900 60%)}
-.jam div{z-index:1;padding:0 var(--tepi) clamp(32px,4.4vw,72px);width:min(100%,calc(24em + var(--tepi)*2))}
+.jam .bwh{padding:0;width:auto;grid-area:1/1;align-self:end}
+.jam div:not(.bwh){z-index:3;padding:0 var(--tepi) clamp(32px,4.4vw,72px);width:min(100%,calc(24em + var(--tepi)*2))}
 .jam time{font-weight:700;font-size:21px;color:var(--perak)}
 .jam h2{margin:4px 0 12px}
 
@@ -60,7 +73,7 @@ h1 span{display:block;font-size:.3em;line-height:1.1;margin-top:.45em;color:var(
 .dua b{display:block;font-size:23px;line-height:1.25}
 
 /* peta di atas kain bendera */
-#peta{background:var(--biru);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,88px);align-items:center;padding:clamp(56px,7vw,104px) var(--tepi)}
+#peta{position:relative;background:var(--biru);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,88px);align-items:center;padding:clamp(56px,7vw,104px) var(--tepi)}
 #peta .lbg{width:clamp(84px,9vw,128px);margin-bottom:28px}
 #peta p{margin-top:16px}
 #peta>img{width:100%;height:auto;box-shadow:0 18px 50px #0007}
@@ -71,6 +84,11 @@ h1 span{display:block;font-size:.3em;line-height:1.1;margin-top:.45em;color:var(
 #cara section+section{margin-top:32px}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 24px;margin:0}
 dt{font-weight:700}dd{margin:0}
+
+/* surat saran: kertas yang sama dengan surat di dalam game */
+#saran{display:grid;justify-items:center;padding:0 var(--tepi) clamp(64px,8vw,120px)}
+#saran>div{width:min(100%,860px);padding:clamp(40px,6vw,72px) clamp(34px,8vw,96px) clamp(44px,6vw,76px);background:url(gambar/kertas.webp) center/100% 100% no-repeat;color:#2c2117}
+#saran h2{color:#2c2117}#saran p{margin:14px 0 24px;font-size:21px}#saran .main{border:0;font-family:inherit;cursor:pointer;margin-left:-8px}
 
 /* penutup */
 #tutup{position:relative;display:grid;align-items:center;background:#7a4a35;overflow:hidden}
@@ -89,7 +107,7 @@ footer p{max-width:60em}footer p+p{margin-top:8px}
  h1{font-size:clamp(76px,25vw,120px)}
  .jam img{height:auto;aspect-ratio:4/3}
  .jam::after{display:none}
- .jam div{grid-area:2/1;padding-top:20px;padding-bottom:44px;width:100%}
+ .jam div:not(.bwh){grid-area:2/1;padding-top:20px;padding-bottom:44px;width:100%}
  .dua,#peta,#cara{grid-template-columns:minmax(0,1fr)}
  #tutup{background:var(--arang)}#tutup::after{background:linear-gradient(0deg,var(--arang),#15110e00 30%)}
  #tutup img{height:340px;object-position:70% 20%}#tutup div{grid-area:2/1;padding-top:8px;padding-bottom:32px}#tutup h2{max-width:none;margin-bottom:18px}
@@ -101,10 +119,13 @@ footer p{max-width:60em}footer p+p{margin-top:8px}
 
 <header id="buka">
   <div id="latar" role="img" aria-label="Erenhart berlutut di medan perang, di sampingnya bendera biru Serena bergambar angsa perak"></div>
+  <canvas id="hujan" aria-hidden="true"></canvas>
+  <nav id="atas" aria-label="Menu"><a href="#cara">Cara main</a><a href="#saran">Kirim saran</a><button type="button" id="akun"><span>Masuk</span></button></nav>
+  <p id="ps" role="status"></p>
   <div id="judul">
     <h1>Ranera <span>Memory of the Blue Banner</span></h1>
     <p>Keluargamu dibunuh seorang bangsawan. Kau tidak tahu siapa dia. Yang kau ingat hanya benderanya.</p>
-    <a class="main" href="main/">Mainkan di browser</a>
+    <a class="main mulai" href="main/">Mainkan di browser</a>
   </div>
 </header>
 
@@ -114,21 +135,21 @@ footer p{max-width:60em}footer p+p{margin-top:8px}
       <h2>Satu hari di Serena</h2>
       <p>Kau adalah Erenhart, mantan tentara bayaran. Kau membeli kebun tua di dekat kota Serena dan menyamar jadi petani, supaya bisa mencari pembunuh itu tanpa dicurigai.</p>
     </div>
-    <article class="jam">
+    <article class="jam sapu">
       <img src="gambar/pekerja.webp" alt="Tiga pekerja merawat petak kubis di kebun" loading="lazy">
-      <div><time>07.00</time><h2>Kebun</h2><p>Tanam, siram, dan panen sesuai musim. Kalau uangmu cukup, rekrut pekerja. Ada yang rajin, ada juga yang diam-diam mengambil uangmu.</p></div>
+      <div><time>07.00</time><h2>Kebun</h2><p>Tanam, siram, dan panen sesuai musim. Kalau uangmu cukup, rekrut pekerja. Ada yang rajin, ada juga yang diam-diam mengambil uangmu.</p></div><div class="bwh"></div>
     </article>
-    <article class="jam">
+    <article class="jam sapu">
       <img src="gambar/lapak.webp" alt="Erenhart di depan lapak buah dan kain di alun-alun" loading="lazy">
-      <div><time>10.00</time><h2>Alun-alun</h2><p>Jual hasil panen dan tentukan sendiri harganya. Kenalan dengan warga, karena orang yang sudah akrab mau bercerita lebih banyak.</p></div>
+      <div><time>10.00</time><h2>Alun-alun</h2><p>Jual hasil panen dan tentukan sendiri harganya. Kenalan dengan warga, karena orang yang sudah akrab mau bercerita lebih banyak.</p></div><div class="bwh"></div>
     </article>
-    <article class="jam">
+    <article class="jam sapu">
       <img src="gambar/makan.webp" alt="Ruang kedai yang hangat dengan tamu dan perapian" loading="lazy">
-      <div><time>19.30</time><h2>Kedai</h2><p>Pesan makanan, dengarkan penyanyi, dan cari mercenary yang mau ikut denganmu.</p></div>
+      <div><time>19.30</time><h2>Kedai</h2><p>Pesan makanan, dengarkan penyanyi, dan cari mercenary yang mau ikut denganmu.</p></div><div class="bwh"></div>
     </article>
-    <article class="jam">
+    <article class="jam sapu">
       <img src="gambar/kemah.webp" alt="Erenhart di samping tenda dan api unggun pada malam hari" loading="lazy">
-      <div><time>21.30</time><h2>Di luar kota</h2><p>Jalan ke kota lain makan waktu berhari-hari. Bawa bekal, buat api unggun, dan waspada pada bandit dan goblin.</p></div>
+      <div><time>21.30</time><h2>Di luar kota</h2><p>Jalan ke kota lain makan waktu berhari-hari. Bawa bekal, buat api unggun, dan waspada pada bandit dan goblin.</p></div><div class="bwh"></div>
     </article>
   </section>
 
@@ -142,7 +163,7 @@ footer p{max-width:60em}footer p+p{margin-top:8px}
     </div>
   </section>
 
-  <section id="peta">
+  <section id="peta" class="sapu bawah">
     <div>
       <img class="lbg" src="gambar/lambang-serena.svg" alt="">
       <h2>Kota Serena dan sekitarnya</h2>
@@ -157,19 +178,28 @@ footer p{max-width:60em}footer p+p{margin-top:8px}
       <section><h3>Di HP</h3><p>Putar HP ke posisi mendatar. Gerak dengan stik di kiri, tombol aksi ada di kanan.</p></section>
       <section><h3>Di komputer</h3>
         <dl><dt>W A S D</dt><dd>Bergerak</dd><dt>Shift</dt><dd>Lari</dd><dt>E</dt><dd>Sapa orang</dd><dt>F</dt><dd>Cabut pedang</dd><dt>J</dt><dd>Serang</dd><dt>Spasi</dt><dd>Berguling</dd><dt>M</dt><dd>Peta</dd><dt>P</dt><dd>Jeda</dd></dl></section>
-      <section><h3>Simpanan</h3><p>Permainanmu tersimpan di browser yang kau pakai. Kalau data browser dihapus atau kau ganti perangkat, simpanannya tidak ikut.</p></section>
+      <section><h3>Simpanan</h3><p>Tanpa akun, permainanmu tersimpan di browser yang kau pakai. Kalau masuk dengan akun Google, simpanannya ikut ke HP atau komputer lain.</p></section>
     </div>
   </section>
 
-  <section id="tutup">
+  <section id="saran">
+    <div>
+      <h2>Game ini masih terus dikerjakan</h2>
+      <p>Menemukan yang rusak, atau punya ide untuk ceritanya? Tulis saja. Tidak perlu punya akun.</p>
+      <button type="button" class="main" id="bSaran">Kirim saran</button>
+    </div>
+  </section>
+
+  <section id="tutup" class="sapu">
     <img src="gambar/wajah.webp" alt="Wajah Erenhart dari dekat, matanya terpejam" loading="lazy">
-    <div><h2>Mulai dari kebun tua di luar tembok</h2><a class="main" href="main/">Mainkan di browser</a></div>
+    <div><h2>Mulai dari kebun tua di luar tembok</h2><a class="main mulai" href="main/">Mainkan di browser</a></div>
   </section>
 </main>
 
 <footer>
   <p>Teks game berbahasa Indonesia, suara tokoh berbahasa Inggris.</p>
   <p>Sebagian musik latar berasal dari The Battle for Wesnoth. <a href="kredit.html">Daftar musik, suara, dan lisensinya</a></p>
+  <p><a href="privasi.html">Data apa yang dicatat</a></p>
 </footer>
 
 <script>
@@ -183,10 +213,17 @@ footer p{max-width:60em}footer p+p{margin-top:8px}
   const L=[['panji',1969,0,431,448,366,381,8,32,2.15],['jubah',1659,440,276,296,235,252,8,32,1.9],['api',625,376,664,576,412,357,4,16,1.15]].map(a=>{
     const c=document.createElement('canvas'),m=new Image();c.width=a[5];c.height=a[6];c.style.cssText=`left:${a[1]}px;top:${a[2]}px;width:${a[3]}px;height:${a[4]}px`;latar.append(c);m.src=`gambar/${a[0]}.webp`;
     return{a,m,x:c.getContext('2d'),f:-1}});
+  // hujan miring searah angin dan kilat sesekali, sama seperti di menu game
+  const H=document.getElementById('hujan'),hx=H.getContext('2d'),A=Math.random;let tt=[],hw=0,hh=0,t0=0;
+  const ukur=()=>{const d=Math.min(1.25,devicePixelRatio||1);hw=buka.clientWidth;hh=buka.clientHeight;H.width=hw*d;H.height=hh*d;hx.setTransform(d,0,0,d,0,0);tt=Array.from({length:Math.min(260,hw*hh/4200|0)},()=>[A()*1.3-.05,A(),.5+A()*.9])};
+  const hujan=dt=>{hx.clearRect(0,0,hw,hh);hx.lineCap='round';for(const[lo,hi,w,a]of[[.5,.95,.9,.2],[.95,1.4,1.4,.26]]){hx.lineWidth=w;hx.strokeStyle=`rgba(206,222,240,${a})`;hx.beginPath();for(const p of tt){if(p[2]<lo||p[2]>=hi)continue;p[1]+=dt*1.7*p[2];p[0]+=dt*.34*p[2]*hh/hw;if(p[1]>1.05){p[1]=-.1;p[0]=A()*1.3-.25}const x=p[0]*hw,y=p[1]*hh,q=hh*.05*p[2];hx.moveTo(x,y);hx.lineTo(x-q*.2,y-q)}hx.stroke()}};
+  const petir=diam?[]:['A','B'].map(n=>{const i=new Image();i.alt='';latar.append(i);return[i,`main/gambar/menu/petir${n}.webp`]});
+  if(!diam){ukur();addEventListener('resize',ukur);addEventListener('load',()=>{for(const[i,s]of petir)i.src=s;const kilat=()=>{const[i]=petir[A()*2|0];if(tampak&&!document.hidden&&i.complete&&i.naturalWidth)i.animate([{opacity:0},{opacity:.85,offset:.05},{opacity:.25,offset:.2},{opacity:.65,offset:.28},{opacity:0}],900);setTimeout(kilat,7000+A()*8000)};setTimeout(kilat,2600)})}
   let tampak=true;new IntersectionObserver(e=>{tampak=e[0].isIntersecting}).observe(buka);
   const gambar=t=>{if(tampak)for(const q of L){if(!q.m.complete||!q.m.naturalWidth)continue;const[, , , , ,w,h,k,n,d]=q.a,f=diam?0:Math.floor(t/1000/d*n)%n;if(f===q.f)continue;q.f=f;q.x.clearRect(0,0,w,h);q.x.drawImage(q.m,f%k*w,Math.floor(f/k)*h,w,h,0,0,w,h)}
-    requestAnimationFrame(gambar)};requestAnimationFrame(gambar);
+    if(!diam&&tampak)hujan(Math.min(.05,(t-t0)/1000));t0=t;requestAnimationFrame(gambar)};requestAnimationFrame(gambar);
 }
 </script>
+<script type="module" src="awan/depan.js"></script>
 </body>
 </html>
