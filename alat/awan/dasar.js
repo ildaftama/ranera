@@ -4,11 +4,11 @@ import { initializeAuth, browserLocalPersistence, browserPopupRedirectResolver, 
 import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, serverTimestamp, increment, writeBatch } from 'firebase/firestore/lite';
 
 // kunci web Firebase memang terbuka untuk umum; yang menjaga data adalah firestore.rules
-const uji = UJI_LOKAL; // diganti waktu dirakit
-const app = initializeApp(uji ? { apiKey: 'uji', projectId: 'demo-ranera', authDomain: 'demo-ranera.firebaseapp.com' } : { apiKey: 'AIzaSyD54PvI6UmVbaOwdjyvxwxj7L29zmUwG2I', authDomain: 'sonorous-seat-397002.firebaseapp.com', projectId: 'sonorous-seat-397002', appId: '1:846081474735:web:953ef94f0d4acfe1a3d45a' });
+if (UJI_LOKAL) console.warn('memakai emulator');
+const app = initializeApp(UJI_LOKAL ? { apiKey: 'uji', projectId: 'demo-ranera', authDomain: 'demo-ranera.firebaseapp.com' } : { apiKey: 'AIzaSyD54PvI6UmVbaOwdjyvxwxj7L29zmUwG2I', authDomain: 'sonorous-seat-397002.firebaseapp.com', projectId: 'sonorous-seat-397002', appId: '1:846081474735:web:953ef94f0d4acfe1a3d45a' });
 export const auth = initializeAuth(app, { persistence: browserLocalPersistence });
 export const db = getFirestore(app);
-if (uji) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8085); window.__uji = { auth, masukUji: e => signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: e, email: e, email_verified: true, name: e.split('@')[0] }))) }; }
+if (UJI_LOKAL) { connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true }); connectFirestoreEmulator(db, '127.0.0.1', 8085); window.__uji = { auth, masukUji: e => signInWithCredential(auth, GoogleAuthProvider.credential(JSON.stringify({ sub: e, email: e, email_verified: true, name: e.split('@')[0] }))) }; }
 auth.languageCode = 'id';
 
 export const alat = matchMedia('(pointer:coarse)').matches ? 'HP' : 'Komputer';
