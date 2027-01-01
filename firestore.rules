@@ -1,0 +1,16 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // tiap pemain hanya bisa membaca dan menulis simpanannya sendiri
+    match /pemain/{uid}/simpanan/{slot} {
+      allow read, delete: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && slot.size() <= 24
+        && request.resource.data.keys().hasOnly(['isi', 'waktu', 'versi'])
+        && request.resource.data.isi is string
+        && request.resource.data.isi.size() < 900000
+        && request.resource.data.waktu == request.time;
+    }
+    match /{semua=**} { allow read, write: if false; }
+  }
+}

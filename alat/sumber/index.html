@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ranera: Memory of the Blue Banner</title>
+<meta name="description" content="Game petualangan abad pertengahan di browser. Kelola kebun, kenali warga kota Serena, dan cari bangsawan yang membunuh keluargamu.">
+<meta name="claude:search" content="Halaman depan web game Ranera: Memory of the Blue Banner, RPG 3D abad pertengahan berbahasa Indonesia yang dimainkan di browser. Berisi gambar pembuka medan perang, satu hari di kota Serena dari pagi sampai malam, peta kota, cara main di HP dan komputer, dan tombol untuk mulai bermain.">
+<meta property="og:title" content="Ranera: Memory of the Blue Banner">
+<meta property="og:description" content="Game petualangan abad pertengahan, langsung dimainkan di browser.">
+<meta property="og:image" content="https://ildaftama.github.io/ranera/gambar/bagikan.jpg">
+<meta property="og:url" content="https://ildaftama.github.io/ranera/">
+<link rel="icon" href="gambar/lambang-serena.svg">
+<style>
+@font-face{font-family:"Pirata One";src:url(pirata-one-latin-400-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Alegreya Sans";font-weight:500;src:url(alegreya-sans-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Alegreya Sans";font-weight:700;src:url(alegreya-sans-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{color-scheme:dark;--arang:#15110e;--tulang:#efe6d3;--perak:#c3cedb;--biru:#1b3566;--tepi:clamp(20px,5.5vw,88px)}
+*{box-sizing:border-box;min-width:0}
+html{background:var(--arang)}
+body{margin:0;background:var(--arang);color:var(--tulang);font:500 19px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Pirata One",serif;font-weight:400;line-height:1;margin:0;text-wrap:balance}
+h2{font-size:clamp(36px,4.6vw,60px)}
+p{margin:0;max-width:34em;text-wrap:pretty}
+img{display:block;max-width:100%}
+a{color:inherit;text-underline-offset:.2em}
+:focus-visible{outline:3px solid var(--perak);outline-offset:4px}
+
+/* tombol: sapuan merah yang sama dengan menu game */
+.main{display:inline-block;padding:16px 62px 18px 30px;background:url(gambar/merah.webp) center/100% 100% no-repeat;color:#fff;font-weight:700;font-size:23px;line-height:1.2;text-decoration:none;text-shadow:0 1px 3px #0009;transition:filter .15s}
+.main:hover{filter:brightness(1.2)}
+
+/* pembuka */
+#buka{position:relative;height:100vh;height:100svh;min-height:560px;max-height:1100px;overflow:hidden;background:#1d1613}
+#latar{position:absolute;width:2400px;height:1108px;transform-origin:0 0;background:url(gambar/gelap.webp) 0 0/100% 100%}
+#latar canvas{position:absolute}
+#buka::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0d0a09d9,#0d0a0973 34%,#0d0a0900 60%),linear-gradient(0deg,var(--arang),#15110e00 22%)}
+#judul{position:absolute;z-index:1;left:var(--tepi);right:var(--tepi);bottom:clamp(40px,11vh,120px)}
+h1{font-size:clamp(84px,12vw,176px);line-height:.82;text-shadow:0 3px 18px #000a}
+h1 span{display:block;font-size:.3em;line-height:1.1;margin-top:.45em;color:var(--perak)}
+#judul p{margin:22px 0 26px;max-width:20em;font-size:21px;line-height:1.42;text-shadow:0 1px 6px #000}
+
+/* satu hari di Serena */
+.kepala{padding:clamp(56px,8vw,112px) var(--tepi) clamp(32px,4vw,56px)}
+.kepala p{margin-top:16px;font-size:21px}
+.jam{position:relative;display:grid;align-items:end;overflow:hidden}
+.jam>*{grid-area:1/1}
+.jam img{width:100%;height:clamp(420px,46.2vw,820px);object-fit:cover}
+.jam::after{content:"";grid-area:1/1;align-self:stretch;background:linear-gradient(90deg,#0d0a09eb,#0d0a09b8 30%,#0d0a0900 60%)}
+.jam div{z-index:1;padding:0 var(--tepi) clamp(32px,4.4vw,72px);width:min(100%,calc(24em + var(--tepi)*2))}
+.jam time{font-weight:700;font-size:21px;color:var(--perak)}
+.jam h2{margin:4px 0 12px}
+
+/* akibat */
+#akibat{padding-bottom:clamp(56px,8vw,112px)}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:clamp(20px,2.4vw,40px);padding:0 var(--tepi)}
+.dua figure{margin:0}
+.dua img{width:100%;aspect-ratio:1520/860;object-fit:cover}
+.dua figcaption{margin-top:14px;max-width:32em}
+.dua b{display:block;font-size:23px;line-height:1.25}
+
+/* peta di atas kain bendera */
+#peta{background:var(--biru);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,88px);align-items:center;padding:clamp(56px,7vw,104px) var(--tepi)}
+#peta .lbg{width:clamp(84px,9vw,128px);margin-bottom:28px}
+#peta p{margin-top:16px}
+#peta>img{width:100%;height:auto;box-shadow:0 18px 50px #0007}
+
+/* cara main */
+#cara{padding:clamp(56px,8vw,112px) var(--tepi);display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(28px,5vw,88px)}
+#cara h3{font-size:23px;line-height:1.25;margin:0 0 8px}
+#cara section+section{margin-top:32px}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 24px;margin:0}
+dt{font-weight:700}dd{margin:0}
+
+/* penutup */
+#tutup{position:relative;display:grid;align-items:center;background:#7a4a35;overflow:hidden}
+#tutup>*{grid-area:1/1}
+#tutup img{width:100%;height:clamp(440px,44vw,760px);object-fit:cover;object-position:60% 30%}
+#tutup::after{content:"";grid-area:1/1;align-self:stretch;background:linear-gradient(90deg,#15110ee6,#15110e80 36%,#15110e00 60%)}
+#tutup div{z-index:1;padding:0 var(--tepi)}
+#tutup h2{max-width:7em;margin-bottom:26px}
+footer{padding:36px var(--tepi) 48px;font-size:16px;color:#b9ad97}
+footer p{max-width:60em}footer p+p{margin-top:8px}
+
+@media(max-width:760px){
+ #buka{max-height:none}
+ #buka::after{background:linear-gradient(0deg,var(--arang) 6%,#15110ee0 36%,#15110e00 66%)}
+ #judul{bottom:32px}#judul p{font-size:19px;margin:16px 0 20px}
+ h1{font-size:clamp(76px,25vw,120px)}
+ .jam img{height:auto;aspect-ratio:4/3}
+ .jam::after{display:none}
+ .jam div{grid-area:2/1;padding-top:20px;padding-bottom:44px;width:100%}
+ .dua,#peta,#cara{grid-template-columns:minmax(0,1fr)}
+ #tutup{background:var(--arang)}#tutup::after{background:linear-gradient(0deg,var(--arang),#15110e00 30%)}
+ #tutup img{height:340px;object-position:70% 20%}#tutup div{grid-area:2/1;padding-top:8px;padding-bottom:32px}#tutup h2{max-width:none;margin-bottom:18px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header id="buka">
+  <div id="latar" role="img" aria-label="Erenhart berlutut di medan perang, di sampingnya bendera biru Serena bergambar angsa perak"></div>
+  <div id="judul">
+    <h1>Ranera <span>Memory of the Blue Banner</span></h1>
+    <p>Keluargamu dibunuh seorang bangsawan. Kau tidak tahu siapa dia. Yang kau ingat hanya benderanya.</p>
+    <a class="main" href="main/">Mainkan di browser</a>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="kepala">
+      <h2>Satu hari di Serena</h2>
+      <p>Kau adalah Erenhart, mantan tentara bayaran. Kau membeli kebun tua di dekat kota Serena dan menyamar jadi petani, supaya bisa mencari pembunuh itu tanpa dicurigai.</p>
+    </div>
+    <article class="jam">
+      <img src="gambar/pekerja.webp" alt="Tiga pekerja merawat petak kubis di kebun" loading="lazy">
+      <div><time>07.00</time><h2>Kebun</h2><p>Tanam, siram, dan panen sesuai musim. Kalau uangmu cukup, rekrut pekerja. Ada yang rajin, ada juga yang diam-diam mengambil uangmu.</p></div>
+    </article>
+    <article class="jam">
+      <img src="gambar/lapak.webp" alt="Erenhart di depan lapak buah dan kain di alun-alun" loading="lazy">
+      <div><time>10.00</time><h2>Alun-alun</h2><p>Jual hasil panen dan tentukan sendiri harganya. Kenalan dengan warga, karena orang yang sudah akrab mau bercerita lebih banyak.</p></div>
+    </article>
+    <article class="jam">
+      <img src="gambar/makan.webp" alt="Ruang kedai yang hangat dengan tamu dan perapian" loading="lazy">
+      <div><time>19.30</time><h2>Kedai</h2><p>Pesan makanan, dengarkan penyanyi, dan cari mercenary yang mau ikut denganmu.</p></div>
+    </article>
+    <article class="jam">
+      <img src="gambar/kemah.webp" alt="Erenhart di samping tenda dan api unggun pada malam hari" loading="lazy">
+      <div><time>21.30</time><h2>Di luar kota</h2><p>Jalan ke kota lain makan waktu berhari-hari. Bawa bekal, buat api unggun, dan waspada pada bandit dan goblin.</p></div>
+    </article>
+  </section>
+
+  <section id="akibat">
+    <div class="kepala">
+      <h2>Kau boleh jadi orang baik, penjahat, atau di antaranya</h2>
+    </div>
+    <div class="dua">
+      <figure><img src="gambar/tarung.webp" alt="Erenhart mengayunkan pedang ke arah goblin" loading="lazy"><figcaption><b>Bertarung</b>Tangkis, berguling, lalu balas. Musuh yang kalah bisa kau ampuni atau kau habisi.</figcaption></figure>
+      <figure><img src="gambar/sidik.webp" alt="Penyidik Edda menanyai Erenhart di alun-alun" loading="lazy"><figcaption><b>Berurusan dengan hukum</b>Mencuri dan membunuh ada akibatnya. Penyidik akan datang, menanyakan alibimu, dan bisa membawamu ke pengadilan.</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="peta">
+    <div>
+      <img class="lbg" src="gambar/lambang-serena.svg" alt="">
+      <h2>Kota Serena dan sekitarnya</h2>
+      <p>Kota bertembok dengan alun-alun, kedai, dan Sanctuary. Di luarnya ada kebun warga, hutan, dan telaga. Setiap warga punya nama, rumah, dan jadwal sendiri.</p>
+    </div>
+    <img src="gambar/peta.webp" width="1400" height="1608" alt="Peta kota Serena: kota bertembok di utara, kebun dan hutan di selatan" loading="lazy">
+  </section>
+
+  <section id="cara">
+    <h2>Cara main</h2>
+    <div>
+      <section><h3>Di HP</h3><p>Putar HP ke posisi mendatar. Gerak dengan stik di kiri, tombol aksi ada di kanan.</p></section>
+      <section><h3>Di komputer</h3>
+        <dl><dt>W A S D</dt><dd>Bergerak</dd><dt>Shift</dt><dd>Lari</dd><dt>E</dt><dd>Sapa orang</dd><dt>F</dt><dd>Cabut pedang</dd><dt>J</dt><dd>Serang</dd><dt>Spasi</dt><dd>Berguling</dd><dt>M</dt><dd>Peta</dd><dt>P</dt><dd>Jeda</dd></dl></section>
+      <section><h3>Simpanan</h3><p>Permainanmu tersimpan di browser yang kau pakai. Kalau data browser dihapus atau kau ganti perangkat, simpanannya tidak ikut.</p></section>
+    </div>
+  </section>
+
+  <section id="tutup">
+    <img src="gambar/wajah.webp" alt="Wajah Erenhart dari dekat, matanya terpejam" loading="lazy">
+    <div><h2>Mulai dari kebun tua di luar tembok</h2><a class="main" href="main/">Mainkan di browser</a></div>
+  </section>
+</main>
+
+<footer>
+  <p>Teks game berbahasa Indonesia, suara tokoh berbahasa Inggris.</p>
+  <p>Sebagian musik latar berasal dari The Battle for Wesnoth. <a href="kredit.html">Daftar musik, suara, dan lisensinya</a></p>
+</footer>
+
+<script>
+{
+  const latar=document.getElementById('latar'),buka=document.getElementById('buka'),diam=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  // latar 2400x1108 menutup layar; di HP tegak Erenhart (x 1470) ditaruh di tengah atas
+  const pas=()=>{const w=buka.clientWidth,h=buka.clientHeight,tegak=w<=760,k=tegak?Math.max(h*.72/1108,w/2400):Math.max(w/2400,h/1108),x=Math.min(0,Math.max(w-2400*k,tegak?w*.5-1500*k:w-2400*k));
+    latar.style.transform=`translate(${x}px,${tegak?0:(h-1108*k)*.4}px) scale(${k})`};
+  pas();addEventListener('resize',pas);
+  // lembar gerak dari menu game: [nama, x, y, lebar, tinggi, lebar bingkai, tinggi bingkai, kolom, jumlah, detik]
+  const L=[['panji',1969,0,431,448,366,381,8,32,2.15],['jubah',1659,440,276,296,235,252,8,32,1.9],['api',625,376,664,576,412,357,4,16,1.15]].map(a=>{
+    const c=document.createElement('canvas'),m=new Image();c.width=a[5];c.height=a[6];c.style.cssText=`left:${a[1]}px;top:${a[2]}px;width:${a[3]}px;height:${a[4]}px`;latar.append(c);m.src=`gambar/${a[0]}.webp`;
+    return{a,m,x:c.getContext('2d'),f:-1}});
+  let tampak=true;new IntersectionObserver(e=>{tampak=e[0].isIntersecting}).observe(buka);
+  const gambar=t=>{if(tampak)for(const q of L){if(!q.m.complete||!q.m.naturalWidth)continue;const[, , , , ,w,h,k,n,d]=q.a,f=diam?0:Math.floor(t/1000/d*n)%n;if(f===q.f)continue;q.f=f;q.x.clearRect(0,0,w,h);q.x.drawImage(q.m,f%k*w,Math.floor(f/k)*h,w,h,0,0,w,h)}
+    requestAnimationFrame(gambar)};requestAnimationFrame(gambar);
+}
+</script>
+</body>
+</html>
