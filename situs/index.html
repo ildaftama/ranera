@@ -2,10 +2,10 @@
 <html lang="id">
 <head>
 <meta charset="utf-8"><script>/* Selalu versi terbaru: membandingkan versi halaman ini dengan versi.json, lalu memuat ulang kalau berbeda.
-   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. 6671b4431e1c dan  diisi rakit-web.py */
+   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. fa12ac26478c dan  diisi rakit-web.py */
 (() => {
-  const V = '6671b4431e1c', A = '', K = 'ranSegar'; let t = 0;
-  const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,.rnM button:last-child') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
+  const V = 'fa12ac26478c', A = '', K = 'ranSegar'; let t = 0;
+  const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,#rnAkun') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
   const cek = async () => {
     if (document.hidden || sibuk() || Date.now() - t < 3e4) return; t = Date.now();
     try {
@@ -31,7 +31,7 @@
 @font-face{font-family:"Alegreya Sans";font-weight:500;src:url(alegreya-sans-latin-500-normal.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Alegreya Sans";font-weight:700;src:url(alegreya-sans-latin-700-normal.woff2) format("woff2");font-display:swap}
 :root{color-scheme:dark;--rn-merah:url(gambar/merah.webp);--rn-sapu:url(gambar/sapu.webp);--arang:#15110e;--tulang:#efe6d3;--perak:#c3cedb;--biru:#1b3566;--tepi:clamp(20px,5.5vw,88px)}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
 html{background:var(--arang);scroll-padding-top:24px}
 body{margin:0;background:var(--arang);color:var(--tulang);font:500 19px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Pirata One",serif;font-weight:400;line-height:1;margin:0;text-wrap:balance}
@@ -48,11 +48,11 @@ a{color:inherit;text-underline-offset:.2em}
 .main:hover{filter:brightness(1.2)}
 
 /* baris atas */
-#atas{position:absolute;z-index:2;top:0;left:0;right:0;display:flex;justify-content:flex-end;gap:4px clamp(16px,2.4vw,36px);padding:18px var(--tepi)}
-#atas a,#atas button{display:inline-flex;align-items:center;min-height:44px;padding:0;border:0;background:none;color:#fff;font:700 18px/1.2 "Alegreya Sans",system-ui,sans-serif;text-decoration:none;text-shadow:0 1px 5px #000,0 0 14px #000a;cursor:pointer}
-#atas a:hover,#atas button:hover{text-decoration:underline;text-decoration-thickness:2px}
-#akun{max-width:min(38vw,16em)}#akun span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#ps{position:absolute;z-index:2;right:var(--tepi);top:66px;max-width:24em;padding:0;color:#ffd0c0;text-shadow:0 1px 4px #000}
+#atas{position:absolute;z-index:2;top:14px;right:calc(var(--tepi) - 20px);display:flex;align-items:center;gap:2px;padding:5px 26px 5px 16px;border:0 solid transparent;border-image:var(--rn-sapu) 30 150 30 40 fill/12px 54px 12px 22px/6px 12px 6px 8px stretch}
+#atas a,#atas button{display:inline-flex;align-items:center;min-height:44px;padding:0 20px 2px 14px;border:0;background:none;color:var(--tulang);font:700 18px/1.2 "Alegreya Sans",system-ui,sans-serif;text-decoration:none;cursor:pointer;white-space:nowrap}
+#atas a:hover,#atas button:hover,#atas :focus-visible{color:#fff;background:var(--rn-merah) center/100% 84% no-repeat;text-shadow:0 1px 2px #28000499}
+#akun{max-width:13em}#akun span{overflow:hidden;text-overflow:ellipsis}#atas button:disabled{opacity:.6;cursor:default}
+#ps{position:absolute;z-index:2;right:var(--tepi);top:84px;max-width:24em;padding:0;color:#ffd0c0;text-shadow:0 1px 4px #000}
 
 /* pembuka */
 #buka{position:relative;height:100vh;height:100svh;min-height:560px;max-height:1100px;overflow:hidden;background:#1d1613}
@@ -118,6 +118,7 @@ footer p{max-width:60em}footer p+p{margin-top:8px}footer .ai{color:#efe6d3;font-
 @media(max-width:760px){
  #buka{max-height:none}
  #buka::after{background:linear-gradient(0deg,var(--arang) 6%,#15110ee0 36%,#15110e00 66%)}
+ #atas{top:10px;right:6px;padding:2px 16px 2px 8px}#atas a,#atas button{padding:0 14px 2px 10px;font-size:17px}#akun{max-width:8.5em}#atas a[href="#cara"]{display:none}#ps{top:70px}
  #judul{bottom:32px}#judul .main{margin-top:20px}
  h1{font-size:clamp(76px,25vw,120px)}
  .jam img{height:auto;aspect-ratio:4/3}
@@ -135,7 +136,7 @@ footer p{max-width:60em}footer p+p{margin-top:8px}footer .ai{color:#efe6d3;font-
 <header id="buka">
   <div id="latar" role="img" aria-label="Erenhart berlutut di medan perang, di sampingnya bendera biru Serena bergambar angsa perak"></div>
   <canvas id="hujan" aria-hidden="true"></canvas>
-  <nav id="atas" aria-label="Menu"><a href="#cara">Cara main</a><a href="#saran">Kirim saran</a><button type="button" id="akun"><span>Masuk</span></button></nav>
+  <nav id="atas" aria-label="Menu"><a href="#cara">Cara main</a><a href="#saran">Kirim saran</a><button type="button" id="akun"><span>Masuk</span></button><button type="button" id="keluar" hidden>Keluar</button></nav>
   <p id="ps" role="status"></p>
   <div id="judul">
     <h1>Ranera <span>Memory of the Blue Banner</span></h1>
@@ -240,6 +241,6 @@ footer p{max-width:60em}footer p+p{margin-top:8px}footer .ai{color:#efe6d3;font-
     if(!diam&&tampak)hujan(Math.min(.05,(t-t0)/1000));t0=t;requestAnimationFrame(gambar)};requestAnimationFrame(gambar);
 }
 </script>
-<script type="module" src="awan/depan.js?v=6671b4431e1c"></script>
+<script type="module" src="awan/depan.js?v=fa12ac26478c"></script>
 </body>
 </html>

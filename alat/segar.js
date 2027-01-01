@@ -2,7 +2,7 @@
    Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. __V__ dan __A__ diisi rakit-web.py */
 (() => {
   const V = '__V__', A = '__A__', K = 'ranSegar'; let t = 0;
-  const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,.rnM button:last-child') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
+  const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,#rnAkun') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
   const cek = async () => {
     if (document.hidden || sibuk() || Date.now() - t < 3e4) return; t = Date.now();
     try {

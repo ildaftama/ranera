@@ -1,13 +1,26 @@
 // Halaman depan: akun, kirim saran, dan tombol "Lanjutkan" kalau perangkat ini punya simpanan.
-import { saatAkun, google, namaAkun, masuk, auth } from './dasar.js';
+import { saatAkun, google, namaAkun, masuk, keluar, auth } from './dasar.js';
+import { naikkan, adaBeda, kosongkan, meta } from './simpanan.js';
 import { tanya, jendelaSaran } from './jendela.js';
 const $ = i => document.getElementById(i), b = $('akun'), s = b.firstElementChild; let u = null, sibuk = 0;
-const tulis = x => { u = google(x); s.textContent = u ? namaAkun(u) : 'Masuk'; }; saatAkun(tulis);
+const tulis = x => { u = google(x); s.textContent = u ? namaAkun(u) : 'Masuk'; b.title = u ? 'Akunmu' : 'Masuk dengan Google'; $('keluar').hidden = !u; }; saatAkun(tulis);
 b.addEventListener('click', async () => {
   if (sibuk) return; $('ps').textContent = '';
-  if (u) { if (await tanya(namaAkun(u), 'Kau sudah masuk. Permainan dan semua slotmu tersalin ke akun ini. Untuk keluar akun, buka gamenya lalu tekan namamu di menu awal.', [[0, 'Tutup'], [1, 'Mainkan', true]])) location.href = 'main/'; return; }
+  if (u) { if (await tanya(namaAkun(u), 'Kau sudah masuk. Permainan dan semua slotmu tersalin ke akun ini.', [['keluar', 'Keluar akun'], [0, 'Tutup', true]]) === 'keluar') keluarAkun(); return; }
   sibuk = 1; s.textContent = 'Membuka Google…'; const g = await masuk(); sibuk = 0; tulis(auth.currentUser); $('ps').textContent = g;
 });
+/* simpanan disalin dulu ke akun, baru dihapus dari perangkat ini. Kalau salinannya belum pasti, tidak jadi keluar */
+async function keluarAkun() {
+  if (sibuk || !u) return; $('ps').textContent = '';
+  if (await tanya('Keluar dari akun?', 'Simpananmu tetap ada di akun, tetapi dihapus dari perangkat ini. Masuk lagi untuk melanjutkan.', [[1, 'Keluar'], [0, 'Batal', true]]) !== 1) return;
+  const k = $('keluar'), m = meta(); sibuk = 1; k.disabled = true; k.textContent = 'Menyalin…'; let h = '';
+  try { if (adaBeda()) { if (m.uid && m.uid !== u.uid) h = 'beda'; else { const q = await naikkan(u, VERSI_GAME); if (q.tahan || adaBeda()) h = 'beda'; } } } catch (e) { console.warn('keluar', e.code || e); h = 'putus'; }
+  if (!h) { await keluar(); kosongkan(); location.reload(); return; }
+  sibuk = 0; k.disabled = false; k.textContent = 'Keluar';
+  if (h === 'putus') tanya('Belum bisa keluar', 'Simpanan terakhir belum tersalin ke akunmu. Periksa internetmu, lalu coba lagi.', [[1, 'Tutup', true]]);
+  else if (await tanya('Belum bisa keluar', 'Simpanan di perangkat ini berbeda dengan yang ada di akunmu. Buka gamenya dulu untuk memilih yang mau dipakai, lalu keluar.', [[0, 'Tutup'], [1, 'Buka game', true]])) location.href = 'main/';
+}
+$('keluar').addEventListener('click', keluarAkun);
 $('bSaran').addEventListener('click', () => jendelaSaran('web'));
 try {
   const O = localStorage.getItem('kotaNyataO'), q = [O && JSON.parse(O.slice(0, O.indexOf('\n'))), JSON.parse(localStorage.getItem('kotaNyataR') || 'null')].filter(q => q && q.i).sort((a, b) => b.t - a.t)[0];

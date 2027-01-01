@@ -12,11 +12,11 @@ document.documentElement.style.setProperty('--rn-merah', 'var(--merah)'); docume
 /* ---------- tombol di menu awal ---------- */
 const gaya = E('style', { teks: `
 html body #judul .rnM{position:absolute;right:calc(3.2vw + env(safe-area-inset-right));bottom:calc(4.5vh + env(safe-area-inset-bottom));z-index:3;display:flex;gap:4px clamp(14px,2.6vw,34px);align-items:center;justify-content:flex-end;transition:opacity .32s}
-html body #judul.masuk .rnM{opacity:0;pointer-events:none}
+html body #judul .rnM [hidden]{display:none}html body #judul.masuk .rnM{opacity:0;pointer-events:none}
 html body #judul .rnM button{min-height:44px;max-width:38vw;padding:0 4px;border:0;border-radius:0;background:none;box-shadow:none;color:#efe6d3;font:700 clamp(16px,4.2vh,21px)/1.15 "Alegreya Sans",sans-serif;text-shadow:0 1px 4px #000,0 0 10px #000c;cursor:pointer;touch-action:manipulation;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body #judul .rnM button:focus-visible{outline:2px solid #efe6d3;outline-offset:2px}@media(hover:hover){html body #judul .rnM button:hover{color:#fff}}
 html body #judul .rnAI{position:absolute;right:calc(3.2vw + env(safe-area-inset-right));bottom:calc(1.2vh + env(safe-area-inset-bottom));z-index:3;margin:0;color:#d9ceb8;font:500 14px/1.2 "Alegreya Sans",sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;transition:opacity .32s}html body #judul.masuk .rnAI{opacity:0}` }); gaya._wU = gaya._tU = 1; document.head.append(gaya);
-const bAkun = E('button', { type: 'button', teks: 'Masuk dengan Google' }), bSaran = E('button', { type: 'button', teks: 'Kirim saran' }), baris = E('div', { class: 'rnM' }, bSaran, bAkun);
+const bAkun = E('button', { type: 'button', teks: 'Masuk dengan Google' }), bSaran = E('button', { type: 'button', teks: 'Kirim saran' }), bKeluar = E('button', { type: 'button', teks: 'Keluar' }), baris = E('div', { class: 'rnM' }, bSaran, bAkun, bKeluar); bAkun.id = 'rnAkun'; bKeluar.hidden = true;
 for (const k of ['pointerdown', 'touchstart', 'click']) baris.addEventListener(k, e => e.stopPropagation(), { passive: true });
 // game meminta layar penuh pada tiap sentuhan; permintaan itu membuat jendela login diblokir, jadi ditahan selama tombol akun dipakai
 const tahanPenuh = v => { if (window.LPN_) { if (v && !LPN_.rn) { LPN_.rn = 1; LPN_.rh = LPN_.henti; LPN_.henti = 1; } else if (!v && LPN_.rn) { LPN_.rn = 0; LPN_.henti = LPN_.rh; } } };
@@ -29,7 +29,7 @@ bSaran.addEventListener('click', () => jendelaSaran(versi));
 /* ---------- akun dan simpanan ---------- */
 let sibukMasuk = 0, akun = null, samaP = null, antre = Promise.resolve(), tKirim = 0, akhirKirim = 0, gagal = '';
 const giliran = f => (antre = antre.then(f, f)); // satu per satu
-const tulisAkun = s => { bAkun.textContent = s || (akun ? namaAkun(akun) : 'Masuk dengan Google'); bAkun.title = akun ? 'Akun dan simpanan online' : ''; };
+const tulisAkun = s => { bAkun.textContent = s || (akun ? namaAkun(akun) : 'Masuk dengan Google'); bAkun.title = akun ? 'Akun dan simpanan online' : ''; bKeluar.hidden = !akun; };
 const ringkas = q => `Hari ${(q.hr | 0) + 1}${q.n ? ', ' + q.n : ''}, ${new Date(q.t).toLocaleString('id-ID', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}`;
 async function pilih(sat, online, sini, penuh) {
   const nama = sat === 'utama' ? 'Permainan' : 'Slot ' + sat;
@@ -69,12 +69,16 @@ bAkun.addEventListener('click', async () => {
   }
   tahanPenuh(0);
   const v = await tanya(namaAkun(akun), gagal || 'Permainan dan semua slotmu tersalin ke akun ini, jadi bisa dilanjutkan di HP atau komputer lain.', [['keluar', 'Keluar akun'], [0, 'Tutup', true]]);
-  if (v !== 'keluar') return;
+  if (v === 'keluar') keluarAkun();
+});
+async function keluarAkun() {
+  if (!akun) return;
   if (await tanya('Keluar dari akun?', 'Simpananmu tetap ada di akun, tetapi dihapus dari perangkat ini. Masuk lagi untuk melanjutkan.', [[1, 'Keluar'], [0, 'Batal', true]]) !== 1) return;
   await mulaiSama(); await unggah();
   if (gagal || adaBeda()) { tanya('Belum bisa keluar', 'Simpanan terakhir belum tersalin ke akunmu. Periksa internetmu, lalu coba lagi.', [[1, 'Tutup', true]]); return; }
   await keluar(); akun = null; kosongkan(); location.reload();
-});
+}
+bKeluar.addEventListener('click', keluarAkun);
 function pakaiAkun(u) { const g = google(u), sama = akun && g && akun.uid === g.uid; akun = g; akunTahu = 1; tulisAkun(); if (g && !sama) mulaiSama(); }
 saatAkun(u => pakaiAkun(u)); // juga waktu akun tamu ditautkan ke Google, lewat tombol di atas
 // kembali ke layar judul: samakan lagi
