@@ -29,6 +29,8 @@ def ganti(a,b):
     if t.count(a)!=1: sys.exit(f'Game berubah, "{a[:60]}" ditemukan {t.count(a)} kali; sesuaikan rakit-web.py')
     t=t.replace(a,b)
 ganti('https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js','three.min.js')
+# posisi mendatar hanya disarankan (notif di awan/layar.js), jadi game tidak berhenti di sana
+ganti('potret = innerHeight > innerWidth * 1.05','potret = false')
 # tombol Uji Coba di menu judul hanya untuk pembuat game
 i=t.rindex('</body>'); t=t[:i]+'''<script>for(const b of document.querySelectorAll('#judul button'))if(b.innerText.trim()==='Uji Coba'||b.textContent.trim()==='Uji Coba')b.remove();</script>\n'''+t[i:]
 open(p,'w',encoding='utf-8').write(t)

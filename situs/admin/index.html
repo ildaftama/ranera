@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><script>/* Selalu versi terbaru: membandingkan versi halaman ini dengan versi.json, lalu memuat ulang kalau berbeda.
-   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. 8ff1570af106 dan ../ diisi rakit-web.py */
+   Tidak pernah memuat ulang selagi orang bermain, login, atau menulis saran. c2c50e0bd30b dan ../ diisi rakit-web.py */
 (() => {
-  const V = '8ff1570af106', A = '../', K = 'ranSegar'; let t = 0;
+  const V = 'c2c50e0bd30b', A = '../', K = 'ranSegar'; let t = 0;
   const sibuk = () => { try { if (G.mulai) return true; } catch (e) { } return !!document.querySelector('dialog[open],.rnJ') || /^Membuka Google/.test((document.querySelector('#akun,#rnAkun') || {}).textContent || '') || /^(INPUT|TEXTAREA)$/.test((document.activeElement || {}).tagName || ''); };
   const cek = async () => {
     if (document.hidden || sibuk() || Date.now() - t < 3e4) return; t = Date.now();
@@ -68,5 +68,5 @@ h3{margin:0 0 6px;font:400 26px/1.1 "Pirata One",serif}h4{margin:14px 0 2px;font
       <div class="sg" role="group" aria-label="Saringan pemain"><input type="search" id="cari" placeholder="Cari nama atau email" aria-label="Cari pemain"><select id="wkt" aria-label="Waktu"><option value="">Semua waktu</option><option value="hari">Hari ini</option><option value="kemarin">Kemarin</option><option value="pekan">7 hari terakhir</option><option value="bulanIni">Bulan ini</option><option value="bulan">Pilih bulan</option><option value="tanggal">Pilih tanggal</option><option value="antara">Rentang tanggal</option></select><select id="bln" aria-label="Bulan" hidden></select><input type="date" id="tglA" aria-label="Tanggal" min="2027-01-01" hidden><span id="smp" hidden>sampai</span><input type="date" id="tglB" aria-label="Sampai tanggal" min="2027-01-01" hidden><select id="dasar" aria-label="Tanggal yang disaring" hidden><option value="akhir">menurut terakhir main</option><option value="pertama">menurut pertama main</option></select><select id="urut" aria-label="Urutan"><option value="akhir">Urut: terakhir main</option><option value="detik">Urut: paling lama main</option><option value="pertama">Urut: pemain terbaru</option><option value="quest">Urut: quest terbanyak</option><option value="koin">Urut: koin terbanyak</option></select></div><div class="gl"><table id="tabel"><thead><tr><th>Pemain</th><th class="n">Lama main</th><th>Hari di game</th><th class="n">Quest selesai</th><th class="n">Koin</th><th class="n">Nyata per hari game</th><th>Terakhir main</th><th><span class="sr-only">Rincian</span></th></tr></thead><tbody></tbody></table></div><div id="kaki"><span id="kTeks" role="status"></span><button class="tx" id="bLagi" hidden>Tampilkan 10 lagi</button><button class="tx" id="bSemua" hidden>Tampilkan semua</button></div></section>
   </main>
 </div>
-<script type="module" src="../awan/admin.js?v=8ff1570af106"></script>
+<script type="module" src="../awan/admin.js?v=c2c50e0bd30b"></script>
 </body></html>

@@ -3,6 +3,7 @@ import { saatAkun, google, namaAkun, keluar, namaTamu, auth } from './dasar.js';
 import { naikkan, adaBeda, kosongkan, meta } from './simpanan.js';
 import { pilihIdentitas, punyaIdentitas } from './tamu.js';
 import { tanya, jendelaSaran } from './jendela.js';
+import { notifLayar } from './layar.js';
 const $ = i => document.getElementById(i), b = $('akun'), s = b.firstElementChild; let u = null, sibuk = 0;
 const tulis = x => { u = google(x); s.textContent = u ? namaAkun(u) : namaTamu() || 'Masuk'; b.title = u ? 'Akunmu' : namaTamu() ? 'Kau main sebagai tamu' : 'Masuk dengan Google atau sebagai tamu'; $('keluar').hidden = !u; }; saatAkun(tulis);
 b.addEventListener('click', async () => {
@@ -24,6 +25,7 @@ async function keluarAkun() {
 // tombol main: yang belum punya nama memilih tamu atau Google dulu
 for (const a of document.querySelectorAll('.mulai')) a.addEventListener('click', async e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (sibuk) return; sibuk = 1; try { if (!await punyaIdentitas()) { const v = await pilihIdentitas(); tulis(auth.currentUser); if (!v) return; } location.href = a.href; } finally { sibuk = 0; } });
 $('keluar').addEventListener('click', keluarAkun);
+notifLayar({ bisaPenuh: false });
 $('bSaran').addEventListener('click', () => jendelaSaran('web'));
 try {
   const O = localStorage.getItem('kotaNyataO'), q = [O && JSON.parse(O.slice(0, O.indexOf('\n'))), JSON.parse(localStorage.getItem('kotaNyataR') || 'null')].filter(q => q && q.i).sort((a, b) => b.t - a.t)[0];

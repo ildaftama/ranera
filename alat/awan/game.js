@@ -5,6 +5,7 @@ import { samakan, naikkan, adaBeda, kosongkan, KUNCI, meta } from './simpanan.js
 import { detakHari, simpanHari, hariUtuh, buangHari, potret } from './rinci.js';
 import { pilihIdentitas, punyaIdentitas } from './tamu.js';
 import { E, tanya, jendela, jendelaSaran } from './jendela.js';
+import { notifLayar } from './layar.js';
 
 const versi = 't' + VERSI_GAME, $ = i => document.getElementById(i), coba = (f, d) => { try { return f(); } catch { return d; } };
 const main = () => coba(() => !!G.mulai, false), J = $('judul');
@@ -26,6 +27,12 @@ if (J) J.append(baris, E('div', { class: 'rnAI', teks: 'Dibuat menggunakan AI Cl
 bSaran.addEventListener('click', () => jendelaSaran(versi));
 // di dalam permainan: di sebelah tombol kecil menu Jeda
 { const g = document.querySelector('#jdP .grU'), c = g && g.querySelector('button'); if (g) { const b = E('button', { type: 'button', class: c ? c.className : '', teks: 'Kirim Saran' }); b.addEventListener('click', e => { e.stopPropagation(); jendelaSaran(versi); }); g.append(b); } }
+
+/* ---------- layar mendatar dan layar penuh hanya disarankan ----------
+   Game meminta layar penuh di sentuhan pertama dan menutup posisi tegak dengan layar "Putar HP"; di web keduanya diganti notif. Tombol Layar Penuh di menu Jeda tetap ada. Jeda game di posisi tegak dicabut di rakit-web.py. */
+if (window.LPN_) coba(() => Object.defineProperty(LPN_, 'henti', { get: () => 1, set() { } })); $('putar')?.remove();
+if (typeof window.layarPenuh === 'function') { const f = window.layarPenuh; window.layarPenuh = d => { if (!d) f(); }; } // panggilan otomatis waktu permainan dimulai dilewati
+notifLayar({ bisaPenuh: true, mulai: main });
 
 /* ---------- akun dan simpanan ---------- */
 let sibukMasuk = 0, akun = null, samaP = null, antre = Promise.resolve(), tKirim = 0, akhirKirim = 0, gagal = '';
