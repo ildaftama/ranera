@@ -1,8 +1,8 @@
 // Halaman admin. Siapa yang boleh membuka diputuskan firestore.rules (koleksi admin), bukan halaman ini.
 import { auth, db, siap, saatAkun, google, masuk, keluar, hariIni } from './dasar.js';
 import { E, tanya } from './jendela.js';
-import { collection, doc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, getAggregate, count, sum } from 'firebase/firestore/lite';
-const $ = i => document.getElementById(i), P = collection(db, 'pemain'), KINI = 7 * 6e4, HAL = 100;
+import { collection, doc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, startAt, endAt, documentId, getAggregate, count, sum } from 'firebase/firestore/lite';
+const $ = i => document.getElementById(i), P = collection(db, 'pemain'), KINI = 7 * 6e4, HAL = 10;
 const n = v => Number(v || 0).toLocaleString('id-ID'), ms = t => t && t.toMillis ? t.toMillis() : 0;
 const lama = d => { const m = Math.round((d || 0) / 60); return m < 1 ? (d ? '< 1 menit' : '0 menit') : m < 60 ? m + ' menit' : `${Math.floor(m / 60)} jam${m % 60 ? ` ${m % 60} menit` : ''}`; };
 const tgl = (t, j = 1) => t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', ...(j ? { hour: '2-digit', minute: '2-digit' } : {}) }) : '';
@@ -29,11 +29,13 @@ const coba = (f, nama) => f().catch(e => { console.warn(nama, e); $('galat').tex
 async function ringkasan() {
   const h = hariIni(), [a, j, k, H, hd_, hn] = await Promise.all([getAggregate(query(P, where('sesi', '>', 0)), { n: count() }), getAggregate(P, { d: sum('detik') }), getDocs(query(P, where('akhir', '>', new Date(Date.now() - KINI)), limit(500))), getDocs(query(collection(db, 'harian'), where('tgl', '==', h), limit(1000))), getAggregate(P, { d: sum('hariD') }), getAggregate(P, { d: sum('hariN') })]);
   const N = a.data().n, D = j.data().d, hd = H.docs.reduce((s, d) => s + d.data().detik, 0), isi = [['Pemain', n(N)], ['Main hari ini', n(H.size)], ['Sedang main', n(k.docs.filter(d => d.data().sesi > 0).length)], ['Rata-rata per pemain', lama(N ? D / N : 0)], ['Rata-rata hari ini', lama(H.size ? hd / H.size : 0)], ['Total waktu main', lama(D)], ['Waktu nyata per hari di game', hn.data().d ? lama(hd_.data().d / hn.data().d) : 'Belum ada']];
+  total = N; kaki();
   $('angka').replaceChildren(...isi.map(([t, v]) => E('div', {}, E('dt', { teks: t }), E('dd', { teks: v }))));
 }
-async function grafik() {
-  const T = Array.from({ length: 30 }, (_, i) => Date.now() - (29 - i) * 864e5), A = await Promise.all(T.map(t => getAggregate(query(collection(db, 'harian'), where('tgl', '==', hariIni(t))), { n: count() })));
-  const V = A.map(a => a.data().n), nm = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }), B = $('grafik'), W = Math.max(300, B.clientWidth), H = 210, L = 34, bw = 24, Hh = H - bw;
+let dG = null, lG = 0; // isi grafik diingat: ukuran layar berubah cukup digambar ulang, tanpa membaca lagi
+async function grafik(ulang) {
+  if (ulang && !dG) return; const T = Array.from({ length: 30 }, (_, i) => Date.now() - (29 - i) * 864e5), V = dG = ulang ? dG : (await Promise.all(T.map(t => getAggregate(query(collection(db, 'harian'), where('tgl', '==', hariIni(t))), { n: count() })))).map(a => a.data().n);
+  const nm = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }), B = $('grafik'), W = Math.max(300, lG = B.clientWidth), H = 210, L = 34, bw = 24, Hh = H - bw;
   const mx = Math.max(...V, 1), lk = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 1e4].find(s => mx / s <= 4) || mx, atas = Math.ceil(mx / lk) * lk, y = v => Hh - v / atas * (Hh - 14), s = (W - L) / 30, S = (t, a, ...k) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const i in a) e.setAttribute(i, a[i]); e.append(...k); return e; };
   const g = S('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Jumlah pemain tiap hari, 30 hari terakhir' });
   for (let v = 0; v <= atas; v += lk) g.append(S('line', { x1: L, x2: W, y1: y(v) + .5, y2: y(v) + .5, stroke: '#3a3027' }), S('text', { x: L - 10, y: y(v) + 5, 'text-anchor': 'end' }, n(v)));
@@ -56,21 +58,67 @@ async function saran() {
 }
 
 /* ---------- pemain ---------- */
-let D = [], ujung = null;
-async function pemain(lanjut) {
-  const Q = await getDocs(query(P, orderBy($('urut').value, 'desc'), ...(lanjut && ujung ? [startAfter(ujung)] : []), limit(HAL))); D = (lanjut ? D : []).concat(Q.docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.sesi > 0)); ujung = Q.docs[Q.docs.length - 1]; $('bLagi').hidden = Q.size < HAL; tabel();
+/* Bacaan Firestore dihitung per baris, jadi tabel hanya mengambil 10 baris, sisanya kalau diminta. Yang sudah diambil diingat sampai Muat ulang ditekan.
+   Saringan tanggal dan urutan lain butuh indeks gabungan di Firestore, jadi urutan lain baru dibuka setelah semua baris di rentang itu dimuat dan diurutkan di sini. */
+let total = null, S = { D: [] }, giliran = 0, hasil = null, uP = 'akhir'; // S: daftar yang sedang tampil; hasil: temuan pencarian di server; uP: urutan pilihan pemakai
+const ingat = new Map(), LENGKAP = ['akhir', 'detik', 'pertama']; // semua pemain punya tiga kolom ini, jadi daftarnya pasti utuh
+const HARI = 864e5, awal = t => Date.parse(t + 'T00:00:00+07:00'), iso = (t = Date.now()) => new Date(t + 7 * 36e5).toISOString().slice(0, 10), blnDepan = b => { const [y, m] = b.split('-').map(Number); return awal(m === 12 ? `${y + 1}-01-01` : `${y}-${String(m + 1).padStart(2, '0')}-01`); };
+/* rentang waktu WIB yang dipilih: [mulai, sebelum], null = semua waktu, 0 = tanggalnya belum lengkap */
+function rentang() {
+  const k = $('wkt').value, h = awal(iso()), a = $('tglA').value, b = $('tglB').value;
+  if (k === 'hari') return [h, h + HARI]; if (k === 'kemarin') return [h - HARI, h]; if (k === 'pekan') return [h - 6 * HARI, h + HARI];
+  if (k === 'bulanIni') return [awal(iso().slice(0, 7) + '-01'), h + HARI]; if (k === 'bulan') return [awal($('bln').value + '-01'), blnDepan($('bln').value)];
+  if (k === 'tanggal') return a ? [awal(a), awal(a) + HARI] : 0; if (k === 'antara') return a && b ? [awal(a < b ? a : b), awal(a < b ? b : a) + HARI] : 0; return null;
+}
+const saring = (r, k) => r ? [where(k, '>=', new Date(r[0])), where(k, '<', new Date(r[1]))] : [];
+async function ambil(s, mau) {
+  const sampai = s.D.length + mau;
+  while (!s.utuh && s.D.length < sampai) { const m = Math.min(500, sampai - s.D.length), Q = await getDocs(query(P, ...s.syarat, orderBy(s.urut, 'desc'), ...(s.ujung ? [startAfter(s.ujung)] : []), limit(m))); s.D.push(...Q.docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.sesi > 0)); s.ujung = Q.docs[Q.docs.length - 1] || s.ujung; s.utuh = Q.size < m || s.hitung && total !== null && s.D.length >= total; }
+}
+async function pemain(mau = 0) {
+  const g = ++giliran, r = rentang(), b = $('dasar').value, f = r ? b + r : 'semua'; $('dasar').hidden = !r && r !== 0;
+  if (r === 0) { S = { D: [], tunggu: 1, utuh: 1 }; tabel(); return; }
+  const penuh = ingat.get(f); if (!r) $('urut').value = uP; let u = $('urut').value; if (r && !penuh) $('urut').value = u = b; $('urut').disabled = !!r && !penuh;
+  const k = f + '|' + u; let s = penuh || ingat.get(k); if (!s) ingat.set(k, s = { D: [], urut: u, syarat: saring(r, b), hitung: !r && LENGKAP.includes(u) });
+  if (!s.D.length && !s.utuh) mau = Math.max(mau, HAL);
+  if (mau) { $('kaki').setAttribute('aria-busy', 'true'); for (const x of ['bLagi', 'bSemua']) $(x).disabled = true; try { await (s.jalan = (s.jalan || Promise.resolve()).catch(() => { }).then(() => ambil(s, mau))); } finally { if (g === giliran) { $('kaki').removeAttribute('aria-busy'); for (const x of ['bLagi', 'bSemua']) $(x).disabled = false; } } }
+  if (s.utuh && (r || LENGKAP.includes(s.urut))) ingat.set(f, s); if (g !== giliran) return;
+  S = s; $('urut').disabled = !!r && !ingat.has(f); tabel();
+}
+async function semuaPemain() {
+  const s = S; $('bSemua').disabled = true; let sisa; try { sisa = (await getAggregate(query(P, ...s.syarat), { n: count() })).data().n - s.D.length; } finally { $('bSemua').disabled = false; }
+  if (s !== S || sisa > 500 && !await tanya(`Tampilkan ${n(sisa)} pemain lagi?`, `Ini memakai sekitar ${n(sisa)} bacaan Firestore.`, [[1, 'Tampilkan semua'], [0, 'Batal', true]])) return; await pemain(1e9);
+}
+/* mencari di server: awalan nama (Budi, budi) atau email, paling banyak 10 per jenis. Nama tamu dicari lewat koleksi tamu yang kuncinya huruf kecil */
+const KC = () => $('cari').value.trim(), lokal = () => S.utuh && !S.tunggu; let tC = 0;
+async function cari() {
+  const c = KC(), l = c.toLowerCase(); if (c.length < 3 || lokal()) return; const ada = ingat.get('cari|' + l); if (ada) { hasil = ada; tabel(); return; }
+  const awalan = (k, v, K = P) => getDocs(query(K, orderBy(k), startAt(v), endAt(v + '\uf8ff'), limit(HAL))), V = [...new Set([c, l.replace(/(^|\s)\S/g, x => x.toUpperCase())])];
+  const [T, ...A] = await Promise.all([awalan(documentId(), l.replace(/ /g, '_').replace(/\//g, ''), collection(db, 'tamu')), awalan('email', l), ...V.map(v => awalan('nama', v))]), M = new Map(); for (const d of A.flatMap(a => a.docs)) M.set(d.id, d);
+  for (const d of await Promise.all(T.docs.map(d => d.data().uid).filter(i => !M.has(i)).map(i => getDoc(doc(P, i))))) if (d.exists()) M.set(d.id, d);
+  const h = { l, D: [...M.values()].map(d => ({ id: d.id, ...d.data() })).filter(q => q.sesi > 0) }; ingat.set('cari|' + l, h); if (KC().toLowerCase() === l) { hasil = h; tabel(); }
+}
+/* baris yang tampil sekarang, sesudah pencarian dan urutan */
+function baris() {
+  const c = KC().toLowerCase(), r = rentang(), b = $('dasar').value, u = $('urut').value, v = q => { const x = q[u]; return x && x.toMillis ? x.toMillis() : Number.isFinite(x) ? x : -1; }; let L = S.D;
+  if (c) { if (hasil && hasil.l === c && !lokal()) { const M = new Map([...L, ...hasil.D].map(q => [q.id, q])); L = [...M.values()].filter(q => !r || ms(q[b]) >= r[0] && ms(q[b]) < r[1]); } L = L.filter(q => (nama(q) + ' ' + (q.email || '')).toLowerCase().includes(c)); }
+  return [...L].sort((x, y) => v(y) - v(x));
+}
+function kaki() {
+  const c = KC(), m = S.D.length, t = S.hitung && total !== null ? Math.max(total, m) : 0, L = !c && !S.utuh && m > 0; $('bLagi').hidden = $('bSemua').hidden = !L; $('bSemua').textContent = t ? `Tampilkan semua (${n(t)})` : 'Tampilkan semua';
+  $('kTeks').textContent = c || !m ? '' : S.utuh ? `Semua ${n(m)} pemain sudah tampil.` : `Menampilkan ${n(m)}${t ? ` dari ${n(t)}` : ''} pemain.${$('urut').disabled ? ' Urutan lain bisa dipilih setelah semuanya tampil.' : ''}`;
 }
 const nama = q => q.nama || 'Tamu ' + q.id.slice(0, 5);
 const perHari = q => q.hariN ? lama(q.hariD / q.hariN) : '';
 const buka = new Map(); // uid: wadah rincian yang sedang terbuka
 function tabel() {
-  const c = $('cari').value.trim().toLowerCase(), L = D.filter(q => !c || (nama(q) + ' ' + (q.email || '')).toLowerCase().includes(c)), td = (t, k, ...x) => E('td', { 'data-n': t, class: k || null }, ...x);
+  const c = KC(), L = baris(), td = (t, k, ...x) => E('td', { 'data-n': t, class: k || null }, ...x);
   $('tabel').tBodies[0].replaceChildren(...L.length ? L.flatMap(q => {
     const a = ms(q.akhir), kini = Date.now() - a < KINI, ada = Number.isFinite(q.quest), b = E('button', { class: 'tx', type: 'button', 'aria-expanded': String(buka.has(q.id)), teks: buka.has(q.id) ? 'Tutup' : 'Rincian' }); b.setAttribute('aria-label', `${buka.has(q.id) ? 'Tutup' : 'Buka'} rincian ${nama(q)}`);
     b.onclick = () => { if (buka.delete(q.id)) tabel(); else { const w = E('div', { class: 'rc' }, E('p', { class: 'ksg', teks: 'Memuat rincian.' })); buka.set(q.id, w); tabel(); isiRincian(q, w); } $('tabel').querySelector(`[data-u="${q.id}"] button`)?.focus(); };
     const r = E('tr', { 'data-u': q.id }, td('', '', E('b', { teks: nama(q) }), E('small', { teks: [q.email || (q.nama ? 'Tamu' : 'Tamu tanpa nama'), q.saranAkhir ? 'pernah kirim saran' : ''].filter(Boolean).join(', ') })), td('Lama main', 'n', lama(q.detik)), td('Hari di game', '', q.hari ? `Hari ${n(q.hari)}` : 'Belum ada', E('small', { teks: q.tempat || '' })), td('Quest selesai', 'n', ada ? n(q.quest) : 'Belum ada'), td('Koin', 'n', ada ? n(q.koin) : 'Belum ada'), td('Nyata per hari game', 'n', perHari(q) || 'Belum ada'), td('Terakhir main', kini ? 'kini' : '', kini ? 'Sedang main' : lalu(a)), td('', 'rcB', b));
     return buka.has(q.id) ? [r, E('tr', { class: 'rcT' }, E('td', { colspan: 8 }, buka.get(q.id)))] : [r];
-  }) : [E('tr', {}, E('td', { colspan: 8, class: 'ksg', teks: c ? 'Tidak ada yang cocok di daftar yang sudah dimuat.' : 'Belum ada yang main.' }))]);
+  }) : [E('tr', {}, E('td', { colspan: 8, class: 'ksg', teks: S.tunggu ? 'Pilih tanggalnya dulu.' : c ? c.length < 3 && !lokal() ? 'Ketik minimal 3 huruf untuk mencari di semua pemain.' : hasil && hasil.l === c.toLowerCase() || lokal() ? 'Tidak ada pemain yang cocok. Coba huruf depan nama atau emailnya.' : 'Mencari.' : rentang() ? 'Tidak ada pemain di rentang ini.' : 'Belum ada yang main.' }))]); kaki();
 }
 /* ---------- grafik batang mendatar: [nama, nilai, tulisan, nilai kedua] ---------- */
 const kosong = t => E('p', { class: 'ksg', teks: t });
@@ -117,11 +165,16 @@ async function isiRincian(q, w) {
   const waktu = bab('Waktu nyata per hari di game', H.length ? E('p', { class: 'ket', teks: `Rata-rata ${perHari(q)} dari ${n(q.hariN)} hari yang dimainkan penuh.` }) : kosong('Belum ada satu hari penuh.'), ...(H.length ? [batang(H.map(h => [`Hari ${n(h[0])}`, h[1], lama(h[1])]))] : []));
   w.replaceChildren(info, E('div', { class: 'rcI' }, quest, koin, waktu));
 }
-$('cari').addEventListener('input', tabel); $('urut').addEventListener('change', () => coba(() => pemain(), 'pemain')); $('bLagi').addEventListener('click', () => coba(() => pemain(1), 'pemain')); $('sSaran').addEventListener('change', () => coba(saran, 'saran'));
+const muat = (m = 0) => coba(async () => { await pemain(m); if (KC()) await cari(); }, 'pemain');
+$('cari').addEventListener('input', () => { tabel(); clearTimeout(tC); tC = setTimeout(() => coba(cari, 'pencarian'), 500); }); $('bLagi').addEventListener('click', () => muat(HAL)); $('bSemua').addEventListener('click', () => coba(semuaPemain, 'pemain'));
+{ const B = $('bln'), a = [2027, 1], [y, m] = iso().split('-').map(Number); for (let i = y * 12 + m - 1; i >= a[0] * 12 + a[1] - 1; i--) { const Y = Math.floor(i / 12), M = String(i % 12 + 1).padStart(2, '0'); B.append(E('option', { value: `${Y}-${M}`, teks: new Date(Date.UTC(Y, i % 12, 1)).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }) })); } }
+$('wkt').addEventListener('change', () => { const k = $('wkt').value; $('bln').hidden = k !== 'bulan'; $('tglA').hidden = k !== 'tanggal' && k !== 'antara'; $('tglB').hidden = $('smp').hidden = k !== 'antara'; for (const x of ['tglA', 'tglB']) { $(x).max = iso(); if (!$(x).value) $(x).value = iso(); } muat(); });
+$('urut').addEventListener('change', () => { uP = $('urut').value; muat(); });
+for (const x of ['dasar', 'bln', 'tglA', 'tglB']) $(x).addEventListener('change', () => muat()); $('sSaran').addEventListener('change', () => coba(saran, 'saran'));
 $('bCsv').addEventListener('click', () => {
   // nama diisi pemain: tanda rumus di awal sel dimatikan supaya aman dibuka di Excel
-  const s = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, B = [['Nama', 'Email', 'Menit main', 'Kali main', 'Hari di game', 'Tempat', 'Quest selesai', 'Bab utama selesai', 'Koin', 'Menit nyata per hari game', 'Perangkat', 'Terakhir main', 'Pertama main'], ...D.map(q => [nama(q), q.email || '', Math.round(q.detik / 60), q.sesi, q.hari || '', q.tempat || '', q.quest ?? '', q.bab ?? '', q.koin ?? '', q.hariN ? Math.round(q.hariD / q.hariN / 6) / 10 : '', q.alat || '', tgl(ms(q.akhir)), tgl(ms(q.pertama))])];
+  const s = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, B = [['Nama', 'Email', 'Menit main', 'Kali main', 'Hari di game', 'Tempat', 'Quest selesai', 'Bab utama selesai', 'Koin', 'Menit nyata per hari game', 'Perangkat', 'Terakhir main', 'Pertama main'], ...baris().map(q => [nama(q), q.email || '', Math.round(q.detik / 60), q.sesi, q.hari || '', q.tempat || '', q.quest ?? '', q.bab ?? '', q.koin ?? '', q.hariN ? Math.round(q.hariD / q.hariN / 6) / 10 : '', q.alat || '', tgl(ms(q.akhir)), tgl(ms(q.pertama))])];
   const a = E('a', { href: URL.createObjectURL(new Blob(['\ufeff' + B.map(b => b.map(s).join(',')).join('\r\n')], { type: 'text/csv' })), download: `pemain-ranera-${hariIni()}.csv` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
-async function segarkan() { buka.clear(); const b = $('bSegar'); b.disabled = true; $('galat').textContent = ''; await Promise.all([coba(ringkasan, 'ringkasan'), coba(grafik, 'grafik'), coba(perkembangan, 'perkembangan'), coba(saran, 'saran'), coba(() => pemain(), 'pemain')]); b.disabled = false; }
-$('bSegar').addEventListener('click', segarkan); let tU = 0; addEventListener('resize', () => { clearTimeout(tU); tU = setTimeout(() => { if (punyaAkses) coba(grafik, 'grafik'); }, 400); });
+async function segarkan() { buka.clear(); ingat.clear(); hasil = null; const b = $('bSegar'); b.disabled = true; $('galat').textContent = ''; await Promise.all([coba(ringkasan, 'ringkasan'), coba(() => grafik(), 'grafik'), coba(perkembangan, 'perkembangan'), coba(saran, 'saran'), muat()]); b.disabled = false; }
+$('bSegar').addEventListener('click', segarkan); let tU = 0; addEventListener('resize', () => { clearTimeout(tU); tU = setTimeout(() => { if (punyaAkses && $('grafik').clientWidth !== lG) coba(() => grafik(1), 'grafik'); }, 400); });
