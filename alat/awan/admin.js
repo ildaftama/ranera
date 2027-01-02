@@ -2,6 +2,8 @@
 import { auth, db, siap, saatAkun, google, masuk, keluar, hariIni } from './dasar.js';
 import { E, tanya } from './jendela.js';
 import { pisah } from './rinci.js';
+import { buatMedan, namaTempat, potongan } from './medan.js';
+import { kain } from './kain.js';
 import { collection, doc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, startAt, endAt, documentId, getAggregate, count, sum, serverTimestamp, deleteField } from 'firebase/firestore/lite';
 const $ = i => document.getElementById(i), P = collection(db, 'pemain'), KINI = 7 * 6e4, HAL = 10;
 const n = v => Number(v || 0).toLocaleString('id-ID'), ms = t => t && t.toMillis ? t.toMillis() : 0;
@@ -11,10 +13,11 @@ const lalu = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ?
 
 const perisai = q => E('span', { class: 'prs' + (q.email ? '' : ' tamu'), 'aria-hidden': 'true', teks: (nama(q).match(/[a-z0-9]/i) || ['?'])[0].toUpperCase() });
 const tunggu = (w, k = 4) => w.replaceChildren(...Array.from({ length: k }, () => E(w.tagName === 'UL' ? 'li' : 'div', { class: 'tgg' })));
+const petaKecil = q => potongan(q, perisai(q));
 /* panel samping untuk rincian. isi(wadah) mengisi panelnya */
 function laci(q, judul, ket, isi) {
   const t = E('button', { class: 'tt', type: 'button', 'aria-label': 'Tutup', onclick: () => d.close() }); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
-  const w = E('div', { class: 'rc' }), d = E('dialog', { class: 'laci', 'aria-label': judul }, E('div', { class: 'lK' }, ...(q ? [perisai(q)] : []), E('div', {}, E('h2', { teks: judul }), E('p', { teks: ket })), t), w);
+  const w = E('div', { class: 'rc' }), d = E('dialog', { class: 'laci', 'aria-label': judul }, E('div', { class: 'lK' }, ...(q ? [perisai(q)] : []), E('div', {}, E('h2', { teks: judul }), E('p', { teks: ket })), t), ...(q && q.tempat ? [petaKecil(q)] : []), w);
   d.addEventListener('click', e => { if (e.target === d && e.clientX < d.getBoundingClientRect().left) d.close(); }); d.addEventListener('close', () => d.remove()); document.body.append(d); tunggu(w, 3); d.showModal(); isi(w); return d;
 }
 /* kalimat di bawah judul tiap tab */
@@ -42,22 +45,45 @@ const coba = (f, nama) => f().catch(e => { console.warn(nama, e); $('galat').tex
 /* jumlah pemain dipakai tab Ringkasan dan Pemain, dihitung sekali sampai Muat ulang */
 let hP = null; const hitungPemain = () => hP = hP || getAggregate(query(P, where('sesi', '>', 0)), { n: count() }).then(a => { total = a.data().n; kaki(); return total; }, e => { hP = null; throw e; });
 let aR = null; // angka ringkasan, digambar ulang sesudah grafik selesai supaya ada pembandingnya
+const DK = 20, main20 = new Map(); let medan = null; // 20 pemain terakhir: dipakai peta dan daftar di sampingnya
+const sedang = q => Date.now() - ms(q.akhir) < KINI, urut20 = () => [...main20.values()].sort((x, y) => ms(y.akhir) - ms(x.akhir)).slice(0, DK);
 async function ringkasan() {
-  const h = hariIni(), [N, j, k, H, hd_, hn, T] = await Promise.all([hitungPemain(), getAggregate(P, { d: sum('detik') }), getAggregate(query(P, where('akhir', '>', new Date(Date.now() - KINI))), { n: count() }), getDocs(query(collection(db, 'harian'), where('tgl', '==', h), limit(1000))), getAggregate(P, { d: sum('hariD') }), getAggregate(P, { d: sum('hariN') }), getDocs(query(P, orderBy('akhir', 'desc'), limit(7)))]);
-  aR = { N, D: j.data().d, kini: k.data().n, H: H.size, hd: H.docs.reduce((s, d) => s + d.data().detik, 0), hari: hn.data().d ? hd_.data().d / hn.data().d : 0 }; angka();
-  KET.ringkasan = [E('i', { class: aR.kini ? 'ttk' : 'ttk mati' }), aR.kini ? `${n(aR.kini)} orang sedang bermain sekarang.` : 'Belum ada yang bermain saat ini.']; if (tab === 'ringkasan') tulisKet();
-  const L = T.docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.sesi > 0).slice(0, 6);
-  $('hidup').replaceChildren(...L.length ? L.map(q => E('li', {}, E('button', { type: 'button', onclick: () => bukaPemain(q) }, perisai(q), E('span', {}, E('b', { teks: nama(q) }), E('small', {}, ...(Date.now() - ms(q.akhir) < KINI ? [E('i', { class: 'ttk' }), `Sedang main${q.tempat ? ' di ' + q.tempat : ''}`] : [`${lalu(ms(q.akhir))}${q.hari ? `, hari ke-${n(q.hari)}` : ''}`])))))) : [E('li', { class: 'ksg', teks: 'Belum ada yang bermain.' })]);
+  const h = hariIni(), [N, j, H, hd_, hn, T] = await Promise.all([hitungPemain(), getAggregate(P, { d: sum('detik') }), getDocs(query(collection(db, 'harian'), where('tgl', '==', h), limit(1000))), getAggregate(P, { d: sum('hariD') }), getAggregate(P, { d: sum('hariN') }), getDocs(query(P, orderBy('akhir', 'desc'), limit(DK)))]);
+  aR = { N, D: j.data().d, H: H.size, hd: H.docs.reduce((s, d) => s + d.data().detik, 0), hari: hn.data().d ? hd_.data().d / hn.data().d : 0 }; angka();
+  main20.clear(); for (const d of T.docs) { const q = { id: d.id, ...d.data() }; if (q.sesi > 0) main20.set(q.id, q); } hidup(); await kabar();
+}
+function hidup() {
+  const L = urut20(), K = L.filter(sedang).length; KET.ringkasan = [E('i', { class: K ? 'ttk' : 'ttk mati' }), K ? `${n(K)} orang${K === DK ? ' lebih' : ''} sedang bermain sekarang.` : 'Belum ada yang bermain saat ini.']; if (tab === 'ringkasan') tulisKet();
+  const f = document.activeElement?.closest?.('#hidup [data-u]')?.dataset.u;
+  $('hidup').replaceChildren(...L.length ? L.slice(0, 7).map(q => { const t = namaTempat(q.tempat), b = E('button', { type: 'button', 'data-u': q.id, onclick: () => bukaPemain(q) }, perisai(q), E('span', {}, E('b', { teks: nama(q) }), E('small', {}, ...(sedang(q) ? [E('i', { class: 'ttk' }), t || 'Sedang main'] : [`${lalu(ms(q.akhir))}${t ? ', ' + t : ''}`])))); for (const [e, v] of [['pointerenter', 1], ['focus', 1], ['pointerleave', 0], ['blur', 0]]) b.addEventListener(e, x => { if (x.pointerType !== 'touch') medan?.tunjuk(q.id, v); }); return E('li', {}, b); }) : [E('li', { class: 'ksg', teks: 'Belum ada yang bermain.' })]);
+  if (f) document.querySelector(`#hidup [data-u="${CSS.escape(f)}"]`)?.focus();
+  if (!L.length) return; medan = medan || buatMedan($('peta'), { pilih: bukaPemain, sorot: (u, v) => document.querySelector(`#hidup [data-u="${CSS.escape(u)}"]`)?.classList.toggle('pl', !!v) });
+  medan.isi(L.map(q => ({ q, kini: sedang(q), nama: nama(q), perisai: () => perisai(q) })));
+}
+/* selama tab Ringkasan terbuka, yang dibaca hanya pemain yang berubah sejak bacaan terakhir (paling sedikit 1 bacaan per 45 detik) */
+let jalanP = 0; async function pantau() {
+  if (document.hidden || jalanP || tab !== 'ringkasan' || !punyaAkses || !main20.size) return; jalanP = 1;
+  try { const Q = await getDocs(query(P, where('akhir', '>', new Date(ms(urut20()[0].akhir) + 1)), orderBy('akhir', 'desc'), limit(DK))), U = []; for (const d of Q.docs) { const q = { id: d.id, ...d.data() }; if (q.sesi > 0) { main20.set(q.id, q); U.push(q.id); } } hidup(); if (U.length) { for (const u of U) rP.delete(u); await bacaRincian(U, 1); await gambarKabar(); } } catch (e) { console.warn('pantau', e.code || e); } finally { jalanP = 0; }
+}
+setInterval(pantau, 45e3); document.addEventListener('visibilitychange', pantau);
+/* kabar terbaru: quest yang baru selesai dan pemain baru, dari 12 rincian terakhir */
+async function kabar() { if (!rB) { const Q = await getDocs(query(collection(db, 'rincian'), orderBy('waktu', 'desc'), limit(12))); for (const d of Q.docs) rP.set(d.id, rapikan(d.data().isi)); } else for (const r of await rB) rP.set(r.uid, r); await gambarKabar(); }
+async function gambarKabar() {
+  const B = []; for (const [u, r] of rP) if (r && r.s) for (const x of r.s) if (x[7]) { const bb = /^b\d+$/.test(x[0]), j = bb ? r.bab[+x[0].slice(1)] : [...r.q, ...r.l, ...r.m.flatMap(m => m.q)].find(q => q[0] === x[0])?.[1]; if (j) B.push({ u, t: x[7] * 6e4, j, d: x[3], m: x[4], utuh: x[6] }); }
+  for (const q of main20.values()) if (Date.now() - ms(q.pertama) < 3 * 864e5) B.push({ u: q.id, t: ms(q.pertama) }); B.sort((a, b) => b.t - a.t); B.length = Math.min(B.length, 4);
+  for (const q of main20.values()) { namaQ.set(q.id, nama(q)); if (q.email) gQ.add(q.id); } await bacaNama(B.map(b => b.u));
+  $('kabar').replaceChildren(...B.length ? B.map(b => E('li', {}, perisai({ id: b.u, nama: namaQ.get(b.u), email: gQ.has(b.u) }), E('div', {}, E('p', {}, E('b', { teks: namaQ.get(b.u) }), b.j ? ' menyelesaikan ' : ' mulai bermain', ...(b.j ? [E('b', { teks: b.j })] : [])), E('small', { teks: [lalu(b.t), b.j && b.d >= 0 && b.utuh ? `dalam ${lama(b.d)}` : '', b.m ? `mati ${n(b.m)} kali` : ''].filter(Boolean).join(', ') })))) : [E('li', { class: 'ksg', teks: 'Belum ada kabar.' })]);
 }
 function angka() {
-  if (!aR) return; const a = aR, j = (V, i) => V.slice(i, i + 7).reduce((s, v) => s + v, 0), beda = (v, l, t) => v === l ? [`sama dengan ${t}`] : [E('b', { class: v > l ? 'naik' : 'turun', teks: `${v > l ? 'naik' : 'turun'} ${n(Math.abs(v - l))}` }), ` dari ${t}`], r = dG && j(dG, 23) / 7;
-  const isi = [['Main hari ini', n(a.H), dG ? beda(a.H, dG[28], 'kemarin') : []], ['Semua pemain', n(a.N), []], ['Rata-rata pemain per hari', dG ? r.toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '', dG ? ['7 hari terakhir'] : []], ['Total waktu main', a.D > 36e4 ? n(Math.round(a.D / 3600)) + ' jam' : lama(a.D), [`rata-rata ${lama(a.N ? a.D / a.N : 0)} per pemain`]], ['Rata-rata main hari ini', lama(a.H ? a.hd / a.H : 0), ['per pemain']], ['Satu hari di game', a.hari ? lama(a.hari) : 'Belum ada', ['waktu nyata, rata-rata']]];
+  if (!aR) return; const a = aR, j = dG ? dG.slice(23).reduce((s, v) => s + v, 0) / 7 : 0, beda = (v, l) => v === l ? ['sama dengan kemarin'] : [E('b', { class: v > l ? 'naik' : 'turun', teks: `${v > l ? 'naik' : 'turun'} ${n(Math.abs(v - l))}` }), ' dari kemarin'];
+  const isi = [['Semua pemain', n(a.N), ['sejak dibuka']], ['Total waktu main', a.D > 36e4 ? n(Math.round(a.D / 3600)) + ' jam' : lama(a.D), [`rata-rata ${lama(a.N ? a.D / a.N : 0)} per pemain`]], ['Main hari ini', lama(a.H ? a.hd / a.H : 0), ['rata-rata per pemain']], ['Satu hari di game', a.hari ? lama(a.hari) : 'Belum ada', ['waktu nyata, rata-rata']]];
   $('angka').replaceChildren(...isi.map(([t, v, k]) => E('div', {}, E('dt', { teks: t }), E('dd', { class: 'v', teks: v }), E('dd', { class: 'k' }, ...k))));
+  $('hr1').firstElementChild.textContent = `${n(a.H)} pemain hari ini`; $('hrK').replaceChildren(...(dG ? [...beda(a.H, dG[28]), `. Seminggu ini rata-rata ${j.toLocaleString('id-ID', { maximumFractionDigits: 1 })} per hari.`] : []));
 }
 let dG = null, lG = 0, hG = 30; // isi grafik diingat: ukuran layar berubah cukup digambar ulang, tanpa membaca lagi
 async function grafik(ulang) {
   if (ulang && !dG || !$('grafik').clientWidth && dG) return; const T = Array.from({ length: 30 }, (_, i) => Date.now() - (29 - i) * 864e5); if (!ulang) { dG = (await Promise.all(T.map(t => getAggregate(query(collection(db, 'harian'), where('tgl', '==', hariIni(t))), { n: count() })))).map(a => a.data().n); angka(); }
-  const V = dG.slice(-hG), TT = T.slice(-hG), nm = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }), B = $('grafik'), W = Math.max(280, lG = B.clientWidth), H = 240, L = 34, bw = 28, Hh = H - bw;
+  const V = dG.slice(-hG), TT = T.slice(-hG), nm = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }), B = $('grafik'), W = Math.max(280, lG = B.clientWidth), H = 300, L = 34, bw = 28, Hh = H - bw;
   const mx = Math.max(...V, 1), lk = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 1e4].find(s => mx / s <= 4) || mx, atas = Math.ceil(mx / lk) * lk, y = v => Hh - v / atas * (Hh - 14), s = (W - L) / hG, S = (t, a, ...k) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const i in a) e.setAttribute(i, a[i]); e.append(...k); return e; };
   const g = S('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `Jumlah pemain tiap hari, ${hG} hari terakhir` });
   for (let v = 0; v <= atas; v += lk) g.append(S('line', { x1: L, x2: W, y1: y(v) + .5, y2: y(v) + .5 }), S('text', { x: L - 10, y: y(v) + 5, 'text-anchor': 'end' }, n(v)));
@@ -170,7 +196,7 @@ function tabel() {
     const a = ms(q.akhir), kini = Date.now() - a < KINI, ada = Number.isFinite(q.quest), R = rP.get(q.id), lain = R ? R.m.reduce((s, x) => s + tamatN(x), 0) : 0, Q = R ? tamatN(R) : ada ? q.quest : 0, akh = kini ? 'Sedang main' : lalu(a);
     return E('li', { class: 'br_', 'data-u': q.id }, E('div', { class: 'org' }, perisai(q), E('div', {}, E('button', { class: 'bk', type: 'button', teks: nama(q), onclick: () => bukaPemain(q) }), ...(R ? [E('small', { class: 'pke', teks: ke(R) })] : []), E('small', { teks: [q.email || (q.nama ? 'Tamu' : 'Tamu tanpa nama'), q.saranAkhir ? 'pernah kirim saran' : ''].filter(Boolean).join(', ') }), E('small', { class: kini ? 'hp kini' : 'hp', teks: akh }))),
       E('div', { class: 'tk' }, E('small', { teks: R && R.bab.length ? `Bab ${n(Math.min(R.n + 1, R.bab.length))} dari ${n(R.bab.length)}` : 'Kemajuan' }), ...(R && R.bab.length ? [jalurBab(R)] : []), E('small', { teks: ada ? `${n(Q)} quest warga selesai${lain ? `, ${n(lain)} di permainan sebelumnya` : ''}` : 'Belum tercatat' })),
-      sel('', q.hari ? `Hari ${n(q.hari)}` : '-', q.tempat, 'Di game'), sel('', kini && q.detik < 60 ? 'Baru mulai' : lama(q.detik), perHari(q) ? `${perHari(q)} per hari game` : '', 'Lama main'), sel('lp', ada ? n(q.koin) : '-', '', 'Koin'), E('div', { class: 'angk akh' }, E('small', { teks: 'Terakhir main' }), E('b', { class: kini ? 'kini' : null, teks: akh }), ...(kini ? [E('small', { teks: `tercatat ${lalu(a)}` })] : [])));
+      sel('', q.hari ? `Hari ${n(q.hari)}` : '-', namaTempat(q.tempat), 'Di game'), sel('', kini && q.detik < 60 ? 'Baru mulai' : lama(q.detik), perHari(q) ? `${perHari(q)} per hari game` : '', 'Lama main'), sel('lp', ada ? n(q.koin) : '-', '', 'Koin'), E('div', { class: 'angk akh' }, E('small', { teks: 'Terakhir main' }), E('b', { class: kini ? 'kini' : null, teks: akh }), ...(kini ? [E('small', { teks: `tercatat ${lalu(a)}` })] : [])));
   }) : [E('li', { class: 'pnl ksg', teks: S.tunggu ? 'Pilih tanggalnya dulu.' : c ? c.length < 3 && !lokal() ? 'Ketik minimal 3 huruf untuk mencari di semua pemain.' : hasil && hasil.l === c.toLowerCase() || lokal() ? 'Tidak ada pemain yang cocok. Coba huruf depan nama atau emailnya.' : 'Mencari.' : rentang() ? 'Tidak ada pemain di rentang ini.' : 'Belum ada yang main.' })]); kaki();
   const U = L.map(q => q.id).filter(u => !rP.has(u) && !mintaR.has(u)); if (U.length) bacaRincian(U).then(() => { const f = document.activeElement?.closest?.('#tabel [data-u]')?.dataset.u; tabel(); if (f) document.querySelector(`#tabel [data-u="${CSS.escape(f)}"] .bk`)?.focus(); }, e => { console.warn('permainan ke', e); for (const u of U) rP.set(u, null); });
 }
@@ -209,8 +235,8 @@ function satuMain(r) {
 const ke = r => `Permainan ke-${n(r.no)}${r.x ? ' (perkiraan)' : ''}`, tamatN = r => r.q.filter(x => x[2] === 2).length;
 /* rincian pemain yang sedang tampil, untuk nomor permainan di daftar. Dibaca sekali sampai Muat ulang, jadi membuka Rincian tidak membaca lagi */
 const rP = new Map(), mintaR = new Set();
-async function bacaRincian(U) {
-  const A = rB ? await rB.catch(() => []) : []; for (const r of A) if (!rP.has(r.uid)) rP.set(r.uid, r);
+async function bacaRincian(U, baru) {
+  const A = rB && !baru ? await rB.catch(() => []) : []; for (const r of A) if (!rP.has(r.uid)) rP.set(r.uid, r);
   const L = U.filter(u => !rP.has(u) && !mintaR.has(u)), K = []; if (!L.length) return A.length > 0; for (const u of L) mintaR.add(u); for (let i = 0; i < L.length; i += 30) K.push(L.slice(i, i + 30));
   try { await Promise.all(K.map(async k => { const Q = await getDocs(query(collection(db, 'rincian'), where(documentId(), 'in', k))); for (const u of k) rP.set(u, null); for (const d of Q.docs) rP.set(d.id, rapikan(d.data().isi)); })); } finally { for (const u of L) mintaR.delete(u); } return true;
 }
@@ -227,9 +253,21 @@ async function perkembangan() {
   const K = new Map(); for (const r of R) for (const [t, m, k] of r.L) { const a = K.get(t) || K.set(t, [t, 0, 0]).get(t); a[1] += m; a[2] += k; }
   const H = R.flatMap(r => r.h.filter(h => !h[4]).map(h => h[1] / 60)), bts = [[0, 10, 'Di bawah 10 menit'], [10, 20, '10 sampai 20 menit'], [20, 30, '20 sampai 30 menit'], [30, 45, '30 sampai 45 menit'], [45, 60, '45 sampai 60 menit'], [60, 1e9, 'Lebih dari 1 jam']];
   const rt = k => Math.round(R.reduce((s, r) => s + r[k], 0) / R.length), pj = (...x) => E('section', { class: 'pnl' }, ...x), A = [...K.values()], mk = (i, k) => { const B = puncak(A, i, 9), t = B.reduce((s, a) => s + a[1], 0); return [E('div', { class: 'jdl' }, E('h2', { teks: i === 1 ? 'Koin masuk' : 'Koin keluar' }), E('b', { teks: `${n(t)} koin` })), B.length ? batang(B, k) : kosong('Belum ada.')]; };
-  w.replaceChildren(E('p', { class: 'ket', teks: `Dijumlah dari permainan terakhir ${n(R.length)} pemain. Menyimpan uang di peti gudang tidak dihitung keluar.` }), E('div', { class: 'dua sama' }, pj(...mk(1, '')), pj(...mk(2, 'klr')),
+  const M = puncak(A, 1, 8), Kl = puncak(A, 2, 8), tM = M.reduce((s, a) => s + a[1], 0), tK = Kl.reduce((s, a) => s + a[1], 0);
+  w.replaceChildren(E('section', { class: 'pnl' }, E('div', { class: 'jdl' }, E('h2', { teks: 'Aliran koin' }), legenda(['', 'Masuk'], ['klr', 'Keluar'], ['jln', 'Belum dibelanjakan'])), E('p', { class: 'ket', teks: `Dijumlah dari permainan terakhir ${n(R.length)} pemain. Menyimpan uang di peti gudang tidak dihitung keluar.` }), E('div', { class: 'pcS', id: 'alr' }, ...(tM ? [aliran(M, Kl, tM, tK)] : [kosong('Belum ada koin yang tercatat.')])), E('div', { class: 'hpS' }, ...grafikKoin(A, 8))), E('div', { class: 'dua sama' },
     pj(E('h2', { teks: 'Uang rata-rata pemain' }), batang([['Di dompet', rt('ada'), n(rt('ada'))], ['Di peti gudang', rt('peti'), n(rt('peti'))]], '', Math.max(1, rt('ada'), rt('peti')))),
     pj(E('h2', { teks: 'Lama nyata satu hari di game' }), H.length ? batang(bts.map(([a, b, t]) => { const v = H.filter(x => x >= a && x < b).length; return [t, v, `${n(v)} hari`]; })) : kosong('Belum ada satu hari penuh.'))));
+}
+/* aliran koin: sumber di kiri, kantong pemain di tengah, belanja di kanan. Tebal pita sebanding dengan jumlah koinnya */
+const SV = (t, a, ...k) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const i in a) e.setAttribute(i, a[i]); e.append(...k); return e; };
+function aliran(M, K, tM, tK) {
+  const sisa = tM - tK, mx = Math.max(tM, tK), W = 1100, jr = 14, Hg = 340, sk = Hg / mx, Kn = [...K.map(a => [...a, '#d08a3e']), ...(sisa > 0 ? [['Belum dibelanjakan', sisa, n(sisa), '#8a7a5f']] : [])], Kr = [...M.map(a => [...a, '#6f9bdc']), ...(sisa < 0 ? [['Dari tabungan lama', -sisa, n(-sisa), '#8a7a5f']] : [])];
+  // tiap baris minimal setinggi dua baris tulisan, jadi sumber yang kecil tetap terbaca
+  const susun = L => { let y = 0; return L.map(a => { const h = Math.max(2, a[1] * sk), b = Math.max(h, 44), r = { a, h, y: y + (b - h) / 2 }; y += b + jr; return Object.assign(r, { z: y - jr }); }); }, A = susun(Kr), B = susun(Kn), tg_ = L => L.length ? L[L.length - 1].z : 0, H = Math.max(tg_(A), tg_(B), Hg) + 62, tg = (H + 54) / 2, x0 = 236, x1 = 520, x2 = 580, x3 = W - 236;
+  for (const L of [A, B]) { const d = tg - tg_(L) / 2; for (const r of L) r.y += d; } const s = SV('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Aliran koin' });
+  const pita = (L, ki) => { let y = tg - Hg / 2; for (const r of L) { const [a, v, t, w] = r.a, p = Math.round(v / mx * 100), X0 = ki ? x0 : x2, X1 = ki ? x1 : x3, y0 = ki ? r.y : y, y1 = ki ? y : r.y, m = (X0 + X1) / 2, h = Math.max(1, v * sk), lx = ki ? x0 - 22 : x3 + 22, ry = r.y + r.h / 2, ta = ki ? 'end' : 'start';
+    s.append(SV('g', { 'data-a': '', tabindex: 0, 'aria-label': `${a}: ${t} koin, ${p} persen` }, SV('rect', { x: ki ? 0 : x3, y: ry - 24, width: x0, height: 48, fill: 'transparent' }), SV('path', { fill: w, d: `M${X0} ${y0}C${m} ${y0} ${m} ${y1} ${X1} ${y1}V${y1 + (ki ? h : r.h)}C${m} ${y1 + (ki ? h : r.h)} ${m} ${y0 + (ki ? r.h : h)} ${X0} ${y0 + (ki ? r.h : h)}Z` }), SV('rect', { x: ki ? x0 - 10 : x3, y: r.y, width: 10, height: r.h, rx: 2, fill: w }), SV('text', { x: lx, y: ry - 3, 'text-anchor': ta, 'font-weight': 700 }, a), SV('text', { class: 'nl', x: lx, y: ry + 17, 'text-anchor': ta }, `${t} (${p < 1 ? '< 1' : p}%)`))); y += v * sk; } };
+  pita(A, 1); pita(B, 0); s.append(SV('rect', { x: x1, y: tg - Hg / 2, width: x2 - x1, height: Hg, rx: 3, fill: '#efe6d3' }), SV('text', { class: 'jt', x: (x1 + x2) / 2, y: tg - Hg / 2 - 34, 'text-anchor': 'middle' }, 'Kantong pemain'), SV('text', { class: 'nl', x: (x1 + x2) / 2, y: tg - Hg / 2 - 13, 'text-anchor': 'middle' }, `${n(tM)} koin masuk`)); return s;
 }
 
 /* ---------- tab Quest: siapa yang menyelesaikan, berapa lama, dan apakah sempat tumbang ---------- */
@@ -270,9 +308,17 @@ function tabelQuest(D, mx) {
     return E('li', { class: 'br_', 'data-q': q.id }, E('div', {}, E('button', { class: 'bk', type: 'button', teks: q.j, onclick: () => laci(null, q.j, `${kt}.`, w => isiQuest(q, w)) })), E('div', { class: 'btg' }, E('div', { class: 'pjg', 'aria-hidden': 'true' }, ...(q.orang ? [lb(q.orang, '')] : []), ...(q.jalan ? [lb(q.jalan, 'jln')] : [])), E('small', { teks: `${kt}${q.jalan ? `, ${n(q.jalan)} masih berjalan` : ''}` })),
       E('div', { class: 'angk' }, E('small', { teks: 'Rata-rata waktu' }), E('b', { class: q.rata < 0 ? 'nol' : null, teks: q.rata < 0 ? '-' : lama(q.rata) })), E('div', { class: 'angk' }, E('small', { teks: 'Mati' }), E('b', { class: q.t ? 'tw' : 'nol', teks: q.catat ? `${n(q.t)} kali` : '-' }), ...(q.p ? [E('small', { teks: `pingsan ${n(q.p)} kali` })] : []))); }));
 }
+/* cerita utama sebagai deretan panji yang digantung: makin panjang panji birunya, makin banyak pemain yang menyelesaikan bab itu */
+function jalur(A) {
+  const mx = Math.max(1, ...A.map(q => q.orang + q.jalan)) * 1.12, i_ = (k, v, i, ...x) => { const e = E('i', { class: k }, ...x); e.style.setProperty('--p', v / mx); e.style.setProperty('--i', i); return e; };
+  const o = E('ol', {}, ...A.map((q, i) => { const t = E('span', { class: 'jln2', teks: [q.orang && q.orang / mx < .17 ? `${n(q.orang)} selesai` : '', q.jalan ? `${n(q.jalan)} di sini` : ''].filter(Boolean).join('\n') || (q.orang ? '' : 'Belum ada') }); t.style.setProperty('--p', (q.orang + q.jalan) / mx); t.style.setProperty('--mn', q.orang + q.jalan ? '30px' : '0px');
+    return E('li', {}, E('button', { type: 'button', 'data-q': q.id, 'aria-label': `${q.j}: ${n(q.orang)} pemain selesai, ${n(q.jalan)} masih berjalan`, onclick: () => laci(null, q.j, `Selesai ${n(q.S.length)} kali oleh ${n(q.orang)} pemain.`, w => isiQuest(q, w)) }, E('span', { class: 'nmB', teks: q.j.replace(/^\d+\. /, '') }), E('span', { class: 'gtg' }, ...(q.jalan ? [i_('smp', q.orang + q.jalan, i)] : []), ...(q.orang ? [i_('jdi', q.orang, i, ...(q.orang / mx < .17 ? [] : [n(q.orang)]))] : []), t), E('small', { class: 'kk', teks: q.rata < 0 ? '' : `rata-rata ${lama(q.rata)}${q.t ? `, mati ${n(q.t)} kali` : ''}` }))); }));
+  o.style.setProperty('--n', A.length); return E('div', { class: 'jalur' }, o);
+}
 let dQ = []; function gambarQuest() {
   const A = dQ.filter(q => q.bab), B = dQ.filter(q => !q.bab).sort((a, b) => b.S.length - a.S.length || b.jalan - a.jalan), mx = Math.max(1, ...dQ.map(q => q.orang + q.jalan));
-  $('quest').replaceChildren(E('div', { class: 'jdl' }, E('h2', { teks: 'Cerita utama' }), legenda(['', 'Pemain yang sudah selesai'], ['jln', 'Masih berjalan'])), A.length ? tabelQuest(A, mx) : kosong('Belum ada data.'), E('h2', { teks: 'Quest warga' }), B.length ? tabelQuest(B, mx) : kosong('Belum ada yang dimulai.'),
+  const M = A.reduce((a, q) => q.jalan > (a ? a.jalan : 0) ? q : a, null);
+  $('quest').replaceChildren(E('div', { class: 'jdl' }, E('h2', { teks: 'Cerita utama' }), legenda(['', 'Pemain yang sudah selesai'], ['jln', 'Masih berjalan'])), ...(M ? [E('p', { class: 'ket', teks: `Paling banyak pemain sekarang sedang di ${M.j.replace(/^\d+\. /, '')}, ${n(M.jalan)} orang.` })] : []), ...(A.length ? [E('div', { class: 'pcS' }, jalur(A)), E('div', { class: 'hpS' }, tabelQuest(A, mx))] : [kosong('Belum ada data.')]), E('h2', { teks: 'Quest warga' }), B.length ? tabelQuest(B, mx) : kosong('Belum ada yang dimulai.'),
     E('p', { class: 'ket', teks: 'Waktu adalah lama bermain sejak quest dimulai sampai selesai, termasuk waktu untuk kegiatan lain. Waktu, mati, dan pingsan baru dicatat mulai 2 Januari 2027 malam, jadi quest yang selesai sebelumnya tertulis belum tercatat.' }));
 }
 async function quest() { dQ = susunQuest(await semuaRincian()); gambarQuest(); }
@@ -311,7 +357,7 @@ $('urut').addEventListener('change', () => { uP = $('urut').value; muat(); });
 for (const x of ['dasar', 'bln', 'tglA', 'tglB']) $(x).addEventListener('change', () => muat());
 $('bCsv').addEventListener('click', () => {
   // nama diisi pemain: tanda rumus di awal sel dimatikan supaya aman dibuka di Excel
-  const s = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, B = [['Nama', 'Email', 'Permainan ke', 'Menit main', 'Kali main', 'Hari di game', 'Tempat', 'Quest selesai', 'Bab utama selesai', 'Koin', 'Menit nyata per hari game', 'Perangkat', 'Terakhir main', 'Pertama main'], ...baris().map(q => [nama(q), q.email || '', rP.get(q.id)?.no ?? '', Math.round(q.detik / 60), q.sesi, q.hari || '', q.tempat || '', q.quest ?? '', q.bab ?? '', q.koin ?? '', q.hariN ? Math.round(q.hariD / q.hariN / 6) / 10 : '', q.alat || '', tgl(ms(q.akhir)), tgl(ms(q.pertama))])];
+  const s = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, B = [['Nama', 'Email', 'Permainan ke', 'Menit main', 'Kali main', 'Hari di game', 'Tempat', 'Quest selesai', 'Bab utama selesai', 'Koin', 'Menit nyata per hari game', 'Perangkat', 'Terakhir main', 'Pertama main'], ...baris().map(q => [nama(q), q.email || '', rP.get(q.id)?.no ?? '', Math.round(q.detik / 60), q.sesi, q.hari || '', namaTempat(q.tempat), q.quest ?? '', q.bab ?? '', q.koin ?? '', q.hariN ? Math.round(q.hariD / q.hariN / 6) / 10 : '', q.alat || '', tgl(ms(q.akhir)), tgl(ms(q.pertama))])];
   const a = E('a', { href: URL.createObjectURL(new Blob(['\ufeff' + B.map(b => b.map(s).join(',')).join('\r\n')], { type: 'text/csv' })), download: `pemain-ranera-${hariIni()}.csv` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 /* ---------- tab: tiap bagian baru dibaca dari Firestore waktu tabnya dibuka ---------- */
@@ -326,4 +372,4 @@ $('tab').addEventListener('click', e => { const b = e.target.closest('[role=tab]
 $('tab').addEventListener('keydown', e => { const K = Object.keys(TAB), i = K.indexOf(tab), k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: K.length - 1 }[e.key]; if (k === undefined) return; e.preventDefault(); const t = K[(k + K.length) % K.length]; pindah(t); $('t-' + t).focus(); });
 addEventListener('hashchange', () => { bukaTab(); isiTab(); });
 async function segarkan() { namaQ.clear(); gQ.clear(); rP.clear(); rB = null; ingat.clear(); sudah.clear(); hasil = null; hP = null; const b = $('bSegar'); b.disabled = true; $('galat').textContent = ''; await Promise.all([isiTab(), ...(tab === 'saran' ? [] : [coba(hitungSaran, 'jumlah saran')])]); b.disabled = false; }
-$('bSegar').addEventListener('click', segarkan); let tU = 0; addEventListener('resize', () => { clearTimeout(tU); tU = setTimeout(() => { if (punyaAkses && $('grafik').clientWidth !== lG) coba(() => grafik(1), 'grafik'); }, 400); });
+$('bSegar').addEventListener('click', segarkan); if (innerWidth > 820) kain($('rel'), $('kain'), '../gambar/lambang-serena.svg'); let tU = 0; addEventListener('resize', () => { clearTimeout(tU); tU = setTimeout(() => { if (punyaAkses && $('grafik').clientWidth !== lG) coba(() => grafik(1), 'grafik'); }, 400); });

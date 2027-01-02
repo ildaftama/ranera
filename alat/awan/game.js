@@ -103,7 +103,7 @@ let diJudul = J && !J.classList.contains('hid');
 /* ---------- lama main: dihitung selama permainan berjalan di layar dan pemainnya masih menyentuh sesuatu ---------- */
 const KD = 'ranDetik'; let detik = Math.min(7200, +localStorage.getItem(KD) || 0), sesi = 0, sentuh = Date.now(), lalu = 0, tSetor = 0, setorP = null, uidSetor = '';
 for (const k of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) addEventListener(k, () => { sentuh = Date.now(); }, { capture: true, passive: true });
-const keadaan = () => coba(() => SMPN.ragam === 'nyata' ? { hari: Math.max(0, TAS.dn.hr | 0) + 1, tempat: String(tmpSl()).slice(0, 60) } : {}, {});
+const keadaan = () => coba(() => SMPN.ragam === 'nyata' ? { hari: Math.max(0, TAS.dn.hr | 0) + 1, tempat: String(tmpSl()).slice(0, 44) + coba(() => { const p = tmpAku().map(Math.round); return p.every(v => Math.abs(v) < 5000) ? '@' + p.join(',') : ''; }, '') } : {}, {});
 function setor() {
   if (setorP) return setorP; const s = sesi, d = Math.floor(detik); if (!s && d < 1) return Promise.resolve(); tSetor = Date.now();
   return setorP = (async () => { const u = await pemain(); let r = 0, k = s; if (uidSetor && uidSetor !== u.uid) k = 1; /* ganti akun di tengah jalan: sesinya dihitung juga di akun itu */ uidSetor = u.uid; const pt = main() ? potret() : null, hr = pt ? hariUtuh() : []; try { r = await catat(u, d, { sesi: k, versi, ...(main() ? keadaan() : {}) }, pt && { potret: pt, hari: hr }); if (hr.length) buangHari(hr.length); } catch (e) { if (e.code !== 'permission-denied') throw e; await catat(u, 0, { sesi: k, versi }); } sesi -= s; detik = Math.max(0, detik - r); localStorage.setItem(KD, Math.floor(detik)); })().catch(e => console.warn('lama main', e.code || e)).finally(() => { setorP = null; });
