@@ -9,7 +9,7 @@ const gaya = `
 .rnAdaS .rnL:not(.rnS),.rnAdaU .rnL:not(.rnU):not(.rnS){display:none}.rnL svg{flex:none;width:30px;height:30px}.rnL .br{display:flex;gap:4px;flex:none}.rnL p{flex:0 1 auto;min-width:0;margin:0;max-width:none;color:inherit;font:inherit}
 .rnL button{flex:none;min-height:44px;min-width:44px;padding:0 8px;border:0;border-radius:0;background:none;box-shadow:none;color:#c3cedb;font:700 16px/1.15 "Alegreya Sans",system-ui,sans-serif;cursor:pointer;touch-action:manipulation;white-space:nowrap}.rnL button:hover{color:#fff}.rnL :focus-visible{outline:2px solid #c3cedb;outline-offset:1px}
 .rnL.dpn{top:auto;bottom:calc(14px + env(safe-area-inset-bottom))}.rnL.jln{left:0;right:0;margin:0 auto;top:calc(62px + env(safe-area-inset-top))}
-@media(max-width:560px){.rnL,.rnL.dpn{left:12px;right:12px;bottom:auto;flex-wrap:wrap;width:auto;top:28vh}.rnL.dpn{top:76px}.rnL.jln{left:12px;right:12px;top:112px}.rnL p{flex:1 1 0}.rnL .br{justify-content:flex-end;flex:1 1 100%}.rnB p{flex:1 1 auto}.rnB .br{flex:0 1 auto;margin-left:auto}}`;
+@media(max-width:560px){.rnL,.rnL.dpn{left:12px;right:12px;bottom:auto;flex-wrap:wrap;width:auto;top:28vh}.rnL.dpn{top:76px}.rnL.jln{left:12px;right:66px;top:112px}.rnL p{flex:1 1 0}.rnL .br{justify-content:flex-end;flex:1 1 100%}.rnB p{flex:1 1 auto}.rnB .br{flex:0 1 auto;margin-left:auto}}`;
 /* bisaPenuh: halaman game menawarkan tombol layar penuh; di halaman depan tidak, karena layar penuh berakhir waktu pindah halaman. mulai: fungsi yang menjawab apakah permainan sedang berjalan */
 export function notifLayar({ bisaPenuh, mulai = () => false }) {
   let n = null, t = 0; try { if (sessionStorage.getItem(KN + bisaPenuh)) return; } catch { }
