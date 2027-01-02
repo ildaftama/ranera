@@ -49,7 +49,7 @@ subprocess.run(['node',os.path.join(D,'awan','bundel.mjs'),S,V]+(['uji'] if 'uji
 # tiap halaman tahu versinya sendiri (sidik isi situs) dan menampilkan notif kalau versi.json sudah berbeda. "v" jangan diubah: tab lama memuat ulang sendiri kalau nilainya lain (lihat segar.js)
 h=hashlib.sha256()
 for q in sorted(os.path.join(a,f) for a,_,b in os.walk(S) for f in b): h.update(os.path.relpath(q,S).encode()+open(q,'rb').read())
-h.update(open(os.path.join(D,'segar.js'),'rb').read()); W=h.hexdigest()[:12]; open(os.path.join(S,'versi.json'),'w').write('{"v":"c2c50e0bd30b","b":"%s"}'%W)
+h.update(open(os.path.join(D,'segar.js'),'rb').read()); W=h.hexdigest()[:12]; open(os.path.join(S,'versi.json'),'w').write(json.dumps({'v':'c2c50e0bd30b','b':W,**({'p':json.load(open(q,encoding='utf-8'))} if os.path.exists(q:=os.path.join(D,'pengumuman.json')) else {})},ensure_ascii=False))  # p: pengumuman.json, ditampilkan sekali ke pemain; hapus berkasnya kalau tidak ada yang diumumkan
 for q,a in [('index.html',''),('kredit.html',''),('privasi.html',''),('admin/index.html','../'),('main/index.html','../')]:
     q=os.path.join(S,q); t=open(q,encoding='utf-8').read(); g=open(os.path.join(D,'segar.js'),encoding='utf-8').read().replace('__V__',W).replace('__A__',a)
     t,c=re.subn(r'(<meta charset=[^>]+>)',lambda m:m[1]+'<script>'+g+'</script>',t,count=1,flags=re.I); assert c==1,q
