@@ -162,18 +162,20 @@ const legenda = (...x) => E('p', { class: 'lg' }, ...x.map(([k, t]) => E('span',
 /* rincian dikirim dari perangkat pemain, jadi bentuknya diperiksa dan hanya ditulis sebagai teks */
 function rapikan(isi) {
   let r; try { r = JSON.parse(isi); } catch { } if (!r || typeof r !== 'object') return null; const b = r.b && typeof r.b === 'object' ? r.b : {}, k = r.k && typeof r.k === 'object' ? r.k : {}, L = Array.isArray(b.L) ? b.L.slice(0, 30).map(String) : [];
-  return { q: larik(r.q).map(x => [String(x[0]), String(x[1]), ang(x[2]), ang(x[3]), ang(x[4])]), l: larik(r.l).map(x => [String(x[0]), String(x[1])]), bab: L, n: Math.min(ang(b.n), L.length), bh: ang(b.h), ada: ang(k.ada), peti: ang(k.peti), L: larik(k.L).map(a => [String(a[0]), ang(a[1]), ang(a[2])]), h: larik(r.h).map(h => [ang(h[0]), ang(h[1]), ang(h[2]), String(h[3] ?? '').slice(0, 4), ang(h[4])]) };
+  return { q: larik(r.q).map(x => [String(x[0]), String(x[1]), ang(x[2]), ang(x[3]), ang(x[4]), ...x.slice(5, 10).map(ang)]), l: larik(r.l).map(x => [String(x[0]), String(x[1]), 2, ang(x[3]), ang(x[4])]), bab: L, n: Math.min(ang(b.n), L.length), bh: ang(b.h), ada: ang(k.ada), peti: ang(k.peti), L: larik(k.L).map(a => [String(a[0]), ang(a[1]), ang(a[2])]), s: Array.isArray(r.s) ? larik(r.s).map(x => [String(x[0]), ang(x[1]), ang(x[2]), +x[3] >= 0 ? ang(x[3]) : -1, ang(x[4]), ang(x[5]), ang(x[6]), ang(x[7])]) : null, c: larik(b.c).map(x => [String(x[0]), ang(x[1]), ang(x[2]), ...x.slice(3, 8).map(ang)]), h: larik(r.h).map(h => [ang(h[0]), ang(h[1]), ang(h[2]), String(h[3] ?? '').slice(0, 4), ang(h[4])]) };
 }
 /* daftar koin masuk (i 1) atau keluar (i 2): yang terbesar, sisanya dijumlah */
 const puncak = (L, i, maks) => { const A = L.filter(a => a[i] > 0).sort((x, y) => y[i] - x[i]), s = A.slice(maks).reduce((t, a) => t + a[i], 0); return [...A.slice(0, maks).map(a => [a[0], a[i], n(a[i])]), ...(s ? [['Lainnya', s, n(s)]] : [])]; };
 function grafikKoin(L, maks) { const M = puncak(L, 1, maks), K = puncak(L, 2, maks), mx = Math.max(1, ...M.map(a => a[1]), ...K.map(a => a[1])), t = A => n(A.reduce((s, a) => s + a[1], 0)); return [sub(`Masuk ${t(M)}`), M.length ? batang(M, '', mx) : kosong('Belum ada.'), sub(`Keluar ${t(K)}`), K.length ? batang(K, 'klr', mx) : kosong('Belum ada.')]; }
 
 /* ---------- grafik semua pemain, dari rincian 300 pemain terakhir ---------- */
+// dipakai tab Quest dan Kemajuan, dibaca sekali sampai Muat ulang
+let rB = null; const semuaRincian = () => rB = rB || getDocs(query(collection(db, 'rincian'), orderBy('waktu', 'desc'), limit(300))).then(Q => Q.docs.map(d => { const r = rapikan(d.data().isi); return r && { ...r, uid: d.id }; }).filter(Boolean), e => { rB = null; throw e; });
 async function perkembangan() {
-  const R = (await getDocs(query(collection(db, 'rincian'), orderBy('waktu', 'desc'), limit(300)))).docs.map(d => rapikan(d.data().isi)).filter(Boolean), w = $('kembang');
+  const R = await semuaRincian(), w = $('kembang');
   if (!R.length) { w.replaceChildren(kosong('Belum ada data. Terisi setelah ada yang bermain di versi ini.')); return; }
   const J = R.reduce((a, r) => r.bab.length > a.length ? r.bab : a, []), B = J.map((j, i) => { const s = R.filter(r => r.n > i).length, k = R.filter(r => r.n === i && r.bh).length; return [`${i + 1}. ${j}`, s, n(s), k]; });
-  const Q = new Map(); for (const r of R) { const lihat = new Set(); for (const [id, j, f] of [...r.q, ...r.l.map(x => [...x, 2])]) { if (lihat.has(id)) continue; lihat.add(id); const q = Q.get(id) || Q.set(id, [j, 0, 0, 0]).get(id); if (f === 2) q[1]++; else if (f === 1) q[3]++; } }
+  const Q = new Map(); for (const r of R) { const lihat = new Set(); for (const [id, j, f] of [...r.q, ...r.l]) { if (lihat.has(id)) continue; lihat.add(id); const q = Q.get(id) || Q.set(id, [j, 0, 0, 0]).get(id); if (f === 2) q[1]++; else if (f === 1) q[3]++; } }
   const QL = [...Q.values()].sort((a, b) => b[1] - a[1] || b[3] - a[3]).slice(0, 12).map(q => [q[0], q[1], n(q[1]), q[3]]);
   const K = new Map(); for (const r of R) for (const [t, m, k] of r.L) { const a = K.get(t) || K.set(t, [t, 0, 0]).get(t); a[1] += m; a[2] += k; }
   const H = R.flatMap(r => r.h.filter(h => !h[4]).map(h => h[1] / 60)), bts = [[0, 10, 'Di bawah 10 menit'], [10, 20, '10 sampai 20 menit'], [20, 30, '20 sampai 30 menit'], [30, 45, '30 sampai 45 menit'], [45, 60, '45 sampai 60 menit'], [60, 1e9, 'Lebih dari 1 jam']];
@@ -182,6 +184,53 @@ async function perkembangan() {
     bab('Koin', E('p', { class: 'ket', teks: `Jumlah dari ${n(R.length)} pemain. Rata-rata di dompet ${n(Math.round(R.reduce((s, r) => s + r.ada, 0) / R.length))} koin.` }), ...grafikKoin([...K.values()], 7)),
     bab('Waktu nyata per hari di game', E('p', { class: 'ket', teks: 'Berapa lama pemain menjalani satu hari penuh di dalam game.' }), H.length ? batang(bts.map(([a, b, t]) => { const v = H.filter(x => x >= a && x < b).length; return [t, v, `${n(v)} hari`]; })) : kosong('Belum ada satu hari penuh.'))));
 }
+
+/* ---------- tab Quest: siapa yang menyelesaikan, berapa lama, dan apakah sempat tumbang ---------- */
+/* satu baris: { uid, st 2 selesai 1 berjalan 3 terputus, a hari mulai, z hari selesai, d detik atau -1 kalau belum tercatat, t tewas, p pingsan, u diikuti sejak mulai, w waktu nyata selesai } */
+export function susunQuest(R) {
+  const M = new Map(), J = R.reduce((a, r) => r.bab.length > a.length ? r.bab : a, []), ambilQ = (id, j, bab) => M.get(id) || M.set(id, { id, j, bab, B: [] }).get(id);
+  J.forEach((j, i) => ambilQ('b' + i, `${i + 1}. ${j}`, 1));
+  for (const r of R) {
+    for (const x of [...r.l, ...r.q]) ambilQ(x[0], x[1], 0);
+    const isi = (id, st, a, z, d = -1, t = 0, p = 0, u = 0, w = 0) => { const q = M.get(id); if (q) q.B.push({ uid: r.uid, st, a, z, d, t, p, u, w }); };
+    // rincian dari versi sebelum catatan ini ada: hanya tahu selesai atau belum
+    const s = r.s || [...[...r.l, ...r.q].filter(x => x[2] === 2).map(x => [x[0], x[3], x[4]]), ...Array.from({ length: r.n }, (_, i) => ['b' + i, 0, 0])]; for (const x of s) isi(x[0], 2, x[1], x[2], ...x.slice(3));
+    for (const x of r.q) if (x[2] === 1 || x[2] === 3) isi(x[0], x[2], ...x.slice(3));
+    if (r.bh && r.n < r.bab.length) { const c = r.c.find(c => c[0] === 'b' + r.n); isi('b' + r.n, 1, r.bh, 0, ...(c ? c.slice(3) : [])); }
+  }
+  for (const q of M.values()) { const S = q.B.filter(b => b.st === 2), U = S.filter(b => b.d >= 0 && b.u), C = q.B.filter(b => b.d >= 0); Object.assign(q, { S, orang: new Set(S.map(b => b.uid)).size, jalan: q.B.filter(b => b.st === 1).length, rata: U.length ? U.reduce((s, b) => s + b.d, 0) / U.length : -1, catat: C.length, t: C.reduce((s, b) => s + b.t, 0), p: C.reduce((s, b) => s + b.p, 0) }); }
+  return [...M.values()].filter(q => q.bab || q.B.length);
+}
+const namaQ = new Map(), bukaQ = new Map(); // nama pemain dibaca hanya untuk baris yang ditampilkan
+async function bacaNama(U) { const L = [...new Set(U)].filter(u => !namaQ.has(u)), K = []; for (let i = 0; i < L.length; i += 30) K.push(L.slice(i, i + 30)); await Promise.all(K.map(async k => { const Q = await getDocs(query(P, where(documentId(), 'in', k))); for (const u of k) namaQ.set(u, nama({ id: u })); for (const d of Q.docs) namaQ.set(d.id, nama({ id: d.id, ...d.data() })); })); }
+const tumbangQ = b => b.d < 0 ? ['nol', 'Belum tercatat'] : b.t ? ['tw', `Mati ${n(b.t)} kali${b.p ? `, pingsan ${n(b.p)} kali` : ''}`] : b.p ? ['ps', `Tidak mati, pingsan ${n(b.p)} kali`] : ['am', b.u ? 'Tidak mati' : 'Tidak mati sejak dicatat'];
+function barisQ(b) {
+  const [k, t] = tumbangQ(b), hr = b.st !== 1 ? b.z ? b.a === b.z ? `hari ${n(b.a)}` : `hari ${n(b.a)} sampai ${n(b.z)}` : b.a ? `sejak hari ${n(b.a)}` : '' : `sejak hari ${n(b.a)}`;
+  return E('li', {}, E('b', { teks: namaQ.get(b.uid) || 'Tamu ' + b.uid.slice(0, 5) }, ...(b.w ? [E('small', { teks: lalu(b.w * 6e4) })] : [])), E('span', { class: b.d < 0 ? 'nol' : null, teks: b.d < 0 ? 'Waktu belum tercatat' : (b.u ? '' : 'Lebih dari ') + lama(b.d) }, E('small', { teks: hr && `Di game: ${hr}` })), E('span', { class: k, teks: t }));
+}
+async function isiQuest(q, w, maks = 10) {
+  // yang selesai paling baru di atas; yang waktunya belum tercatat di bawah
+  const G = [['Sudah selesai', [...q.S].sort((a, b) => b.w - a.w || b.d - a.d || b.z - a.z)], ['Masih berjalan', q.B.filter(b => b.st === 1).sort((a, b) => b.d - a.d)], ['Terputus sebelum selesai', q.B.filter(b => b.st === 3)]].filter(g => g[1].length), T = G.map(g => [g[0], g[1].slice(0, maks), g[1].length]);
+  if (!G.length) { w.replaceChildren(kosong('Belum ada yang memulai.')); return; }
+  try { await bacaNama(T.flatMap(g => g[1].map(b => b.uid))); } catch (e) { console.warn('nama', e); w.replaceChildren(kosong('Nama pemain gagal dimuat. Tutup, lalu buka lagi.')); return; }
+  const sisa = T.some(g => g[2] > g[1].length), b = E('button', { class: 'tx', type: 'button', teks: 'Tampilkan semua' }); b.onclick = () => { b.disabled = true; isiQuest(q, w, 1e9); };
+  const U = q.S.filter(b => b.d >= 0 && b.u).map(b => b.d); w.replaceChildren(...(U.length > 1 ? [E('p', { class: 'ket', teks: `Tercepat ${lama(Math.min(...U))}, terlama ${lama(Math.max(...U))}.` })] : []), ...T.flatMap(([j, L, m]) => [sub(`${j} (${n(m)})`), E('ol', { class: 'qp' }, ...L.map(barisQ))]), ...(sisa ? [b] : []));
+}
+function tabelQuest(D) {
+  const td = (t, k, ...x) => E('td', { 'data-n': t, class: k || null }, ...x), ang_ = (t, v, ada = 1) => td(t, v && ada ? 'n' : 'n nol', ada ? n(v) : '-');
+  const satu = q => {
+    const b = E('button', { class: 'tx', type: 'button', 'aria-expanded': String(bukaQ.has(q.id)), teks: bukaQ.has(q.id) ? 'Tutup' : 'Lihat pemain' }); b.setAttribute('aria-label', `${bukaQ.has(q.id) ? 'Tutup' : 'Lihat'} pemain ${q.j}`); b.hidden = !q.B.length;
+    b.onclick = () => { if (!bukaQ.delete(q.id)) { const w = E('div', { class: 'rc' }, kosong('Memuat pemain.')); bukaQ.set(q.id, w); isiQuest(q, w); } gambarQuest(); document.querySelector(`#quest [data-q="${CSS.escape(q.id)}"] button`)?.focus(); };
+    const r = E('tr', { 'data-q': q.id }, td('', '', E('b', { teks: q.j })), td('Selesai', q.S.length ? 'n' : 'n nol', `${n(q.S.length)} kali`), ang_('Oleh pemain', q.orang), ang_('Masih berjalan', q.jalan), td('Rata-rata waktu', q.rata < 0 ? 'n nol' : 'n', q.rata < 0 ? '-' : lama(q.rata)), ang_('Mati', q.t, q.catat), ang_('Pingsan', q.p, q.catat), td('', 'rcB', b));
+    return bukaQ.has(q.id) ? [r, E('tr', { class: 'rcT' }, E('td', { colspan: 8 }, bukaQ.get(q.id)))] : [r];
+  };
+  return E('div', { class: 'gl' }, E('table', { class: 'tb' }, E('thead', {}, E('tr', {}, E('th', { teks: 'Quest' }), ...['Selesai', 'Oleh pemain', 'Masih berjalan', 'Rata-rata waktu', 'Mati', 'Pingsan'].map(t => E('th', { class: 'n', teks: t })), E('th', {}, E('span', { class: 'sr-only', teks: 'Pemain' })))), E('tbody', {}, ...D.flatMap(satu))));
+}
+let dQ = []; function gambarQuest() {
+  const A = dQ.filter(q => q.bab), B = dQ.filter(q => !q.bab).sort((a, b) => b.S.length - a.S.length || b.jalan - a.jalan);
+  $('quest').replaceChildren(E('p', { class: 'ket', teks: 'Waktu adalah lama bermain sejak quest dimulai sampai selesai, termasuk waktu untuk kegiatan lain. Waktu, mati, dan pingsan baru dicatat mulai 2 Januari 2027 malam, jadi quest yang selesai sebelumnya tertulis belum tercatat.' }), E('h2', { teks: 'Cerita utama' }), A.length ? tabelQuest(A) : kosong('Belum ada data.'), E('h2', { teks: 'Quest warga' }), B.length ? tabelQuest(B) : kosong('Belum ada yang dimulai.'));
+}
+async function quest() { dQ = susunQuest(await semuaRincian()); gambarQuest(); }
 
 /* ---------- rincian satu pemain ---------- */
 /* H hanya berisi hari yang dimainkan penuh. Nomor yang mundur berarti pemain mulai dari awal atau memuat simpanan lama; hari yang dilompati game punya h[4] (hari terakhirnya) dan sebabnya di h[3]; nomor yang melompat tanpa itu berarti tidak tercatat */
@@ -218,7 +267,7 @@ $('bCsv').addEventListener('click', () => {
   const a = E('a', { href: URL.createObjectURL(new Blob(['\ufeff' + B.map(b => b.map(s).join(',')).join('\r\n')], { type: 'text/csv' })), download: `pemain-ranera-${hariIni()}.csv` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 /* ---------- tab: tiap bagian baru dibaca dari Firestore waktu tabnya dibuka ---------- */
-const TAB = { ringkasan: () => [coba(ringkasan, 'ringkasan'), coba(() => grafik(), 'grafik')], pemain: () => [coba(hitungPemain, 'pemain'), muat()], saran: () => [coba(saran, 'saran')], kemajuan: () => [coba(perkembangan, 'kemajuan')] }, sudah = new Set(); let tab = '';
+const TAB = { ringkasan: () => [coba(ringkasan, 'ringkasan'), coba(() => grafik(), 'grafik')], pemain: () => [coba(hitungPemain, 'pemain'), muat()], quest: () => [coba(quest, 'quest')], saran: () => [coba(saran, 'saran')], kemajuan: () => [coba(perkembangan, 'kemajuan')] }, sudah = new Set(); let tab = '';
 function bukaTab(t = location.hash.slice(1)) {
   tab = Object.hasOwn(TAB, t) ? t : 'ringkasan'; for (const x in TAB) { const b = $('t-' + x), ya = x === tab; b.setAttribute('aria-selected', String(ya)); b.tabIndex = ya ? 0 : -1; $('p-' + x).hidden = !ya; }
   if (tab === 'ringkasan' && dG && $('grafik').clientWidth !== lG) grafik(1);
@@ -228,5 +277,5 @@ const pindah = t => { history.replaceState(null, '', '#' + t); bukaTab(t); isiTa
 $('tab').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) pindah(b.id.slice(2)); });
 $('tab').addEventListener('keydown', e => { const K = Object.keys(TAB), i = K.indexOf(tab), k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: K.length - 1 }[e.key]; if (k === undefined) return; e.preventDefault(); const t = K[(k + K.length) % K.length]; pindah(t); $('t-' + t).focus(); });
 addEventListener('hashchange', () => { bukaTab(); isiTab(); });
-async function segarkan() { buka.clear(); ingat.clear(); sudah.clear(); hasil = null; hP = null; const b = $('bSegar'); b.disabled = true; $('galat').textContent = ''; await Promise.all([isiTab(), ...(tab === 'saran' ? [] : [coba(hitungSaran, 'jumlah saran')])]); b.disabled = false; }
+async function segarkan() { buka.clear(); bukaQ.clear(); namaQ.clear(); rB = null; ingat.clear(); sudah.clear(); hasil = null; hP = null; const b = $('bSegar'); b.disabled = true; $('galat').textContent = ''; await Promise.all([isiTab(), ...(tab === 'saran' ? [] : [coba(hitungSaran, 'jumlah saran')])]); b.disabled = false; }
 $('bSegar').addEventListener('click', segarkan); let tU = 0; addEventListener('resize', () => { clearTimeout(tU); tU = setTimeout(() => { if (punyaAkses && $('grafik').clientWidth !== lG) coba(() => grafik(1), 'grafik'); }, 400); });

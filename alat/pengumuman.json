@@ -1,9 +1,9 @@
 {
-  "id": "2027-01-02-lagu-nikah",
-  "judul": "Update: perbaikan bug lagu pernikahan yang tidak muncul.",
+  "id": "2027-01-02-cucian",
+  "judul": "Update: perbaikan bug keranjang cucian.",
   "buka": "Halo semua! Ada satu perbaikan:",
   "butir": [
-    "Lagu pernikahan yang tidak muncul sekarang sudah diperbaiki."
+    "Keranjang cucian di lantai dua kedai yang tidak kelihatan sekarang sudah diperbaiki. Baju kotor atau berdarah bisa dititipkan di sana."
   ],
   "muat": "Simpan dulu permainanmu sebelum memuat ulang, ya.",
   "tutup": "Terima kasih atas laporannya, dan selamat bermain!"
