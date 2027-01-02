@@ -9,6 +9,18 @@ const lama = d => { const m = Math.round((d || 0) / 60); return m < 1 ? (d ? '< 
 const tgl = (t, j = 1) => t ? new Date(t).toLocaleString('id-ID', { day: 'numeric', month: 'short', year: 'numeric', ...(j ? { hour: '2-digit', minute: '2-digit' } : {}) }) : '';
 const lalu = t => { const m = Math.round((Date.now() - t) / 6e4); return m < 1 ? 'baru saja' : m < 60 ? m + ' menit lalu' : m < 1440 ? Math.floor(m / 60) + ' jam lalu' : m < 10080 ? Math.floor(m / 1440) + ' hari lalu' : tgl(t, 0); };
 
+const perisai = q => E('span', { class: 'prs' + (q.email ? '' : ' tamu'), 'aria-hidden': 'true', teks: (nama(q).match(/[a-z0-9]/i) || ['?'])[0].toUpperCase() });
+const tunggu = (w, k = 4) => w.replaceChildren(...Array.from({ length: k }, () => E(w.tagName === 'UL' ? 'li' : 'div', { class: 'tgg' })));
+/* panel samping untuk rincian. isi(wadah) mengisi panelnya */
+function laci(q, judul, ket, isi) {
+  const t = E('button', { class: 'tt', type: 'button', 'aria-label': 'Tutup', onclick: () => d.close() }); t.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg>';
+  const w = E('div', { class: 'rc' }), d = E('dialog', { class: 'laci', 'aria-label': judul }, E('div', { class: 'lK' }, ...(q ? [perisai(q)] : []), E('div', {}, E('h2', { teks: judul }), E('p', { teks: ket })), t), w);
+  d.addEventListener('click', e => { if (e.target === d && e.clientX < d.getBoundingClientRect().left) d.close(); }); d.addEventListener('close', () => d.remove()); document.body.append(d); tunggu(w, 3); d.showModal(); isi(w); return d;
+}
+/* kalimat di bawah judul tiap tab */
+const KET = { ringkasan: '', pemain: 'Siapa saja yang bermain dan sampai mana mereka.', quest: 'Siapa yang menyelesaikan, berapa lama, dan apakah sempat mati.', saran: 'Masukan dari pemain, dan balasanmu untuk mereka.', kemajuan: 'Dari mana koin pemain datang, ke mana perginya, dan berapa lama satu hari di game.' };
+const tulisKet = () => { $('jdl').textContent = $('t-' + tab).querySelector('span').textContent; $('jdlK').replaceChildren(...[].concat(KET[tab])); };
+
 /* ---------- masuk ---------- */
 let punyaAkses = 0;
 const layar = (teks, tombol, galat = '') => { $('isi').hidden = true; $('masuk').hidden = false; $('mTeks').textContent = teks; $('bMasuk').hidden = !tombol; if (tombol) $('bMasuk').textContent = tombol; $('mGalat').textContent = galat; };
@@ -29,25 +41,34 @@ $('bKeluar').addEventListener('click', async () => { if (await tanya('Keluar dar
 const coba = (f, nama) => f().catch(e => { console.warn(nama, e); $('galat').textContent = `Bagian ${nama} gagal dimuat. Tekan Muat ulang.`; });
 /* jumlah pemain dipakai tab Ringkasan dan Pemain, dihitung sekali sampai Muat ulang */
 let hP = null; const hitungPemain = () => hP = hP || getAggregate(query(P, where('sesi', '>', 0)), { n: count() }).then(a => { total = a.data().n; kaki(); return total; }, e => { hP = null; throw e; });
+let aR = null; // angka ringkasan, digambar ulang sesudah grafik selesai supaya ada pembandingnya
 async function ringkasan() {
-  const h = hariIni(), [N, j, k, H, hd_, hn] = await Promise.all([hitungPemain(), getAggregate(P, { d: sum('detik') }), getDocs(query(P, where('akhir', '>', new Date(Date.now() - KINI)), limit(500))), getDocs(query(collection(db, 'harian'), where('tgl', '==', h), limit(1000))), getAggregate(P, { d: sum('hariD') }), getAggregate(P, { d: sum('hariN') })]);
-  const D = j.data().d, hd = H.docs.reduce((s, d) => s + d.data().detik, 0), isi = [['Pemain', n(N)], ['Main hari ini', n(H.size)], ['Sedang main', n(k.docs.filter(d => d.data().sesi > 0).length)], ['Rata-rata per pemain', lama(N ? D / N : 0)], ['Rata-rata hari ini', lama(H.size ? hd / H.size : 0)], ['Total waktu main', D > 36e4 ? n(Math.round(D / 3600)) + ' jam' : lama(D)], ['Waktu nyata per hari di game', hn.data().d ? lama(hd_.data().d / hn.data().d) : 'Belum ada']];
-  $('angka').replaceChildren(...isi.map(([t, v]) => E('div', {}, E('dt', { teks: t }), E('dd', { teks: v }))));
+  const h = hariIni(), [N, j, k, H, hd_, hn, T] = await Promise.all([hitungPemain(), getAggregate(P, { d: sum('detik') }), getAggregate(query(P, where('akhir', '>', new Date(Date.now() - KINI))), { n: count() }), getDocs(query(collection(db, 'harian'), where('tgl', '==', h), limit(1000))), getAggregate(P, { d: sum('hariD') }), getAggregate(P, { d: sum('hariN') }), getDocs(query(P, orderBy('akhir', 'desc'), limit(7)))]);
+  aR = { N, D: j.data().d, kini: k.data().n, H: H.size, hd: H.docs.reduce((s, d) => s + d.data().detik, 0), hari: hn.data().d ? hd_.data().d / hn.data().d : 0 }; angka();
+  KET.ringkasan = [E('i', { class: aR.kini ? 'ttk' : 'ttk mati' }), aR.kini ? `${n(aR.kini)} orang sedang bermain sekarang.` : 'Belum ada yang bermain saat ini.']; if (tab === 'ringkasan') tulisKet();
+  const L = T.docs.map(d => ({ id: d.id, ...d.data() })).filter(q => q.sesi > 0).slice(0, 6);
+  $('hidup').replaceChildren(...L.length ? L.map(q => E('li', {}, E('button', { type: 'button', onclick: () => bukaPemain(q) }, perisai(q), E('span', {}, E('b', { teks: nama(q) }), E('small', {}, ...(Date.now() - ms(q.akhir) < KINI ? [E('i', { class: 'ttk' }), `Sedang main${q.tempat ? ' di ' + q.tempat : ''}`] : [`${lalu(ms(q.akhir))}${q.hari ? `, hari ke-${n(q.hari)}` : ''}`])))))) : [E('li', { class: 'ksg', teks: 'Belum ada yang bermain.' })]);
 }
-let dG = null, lG = 0; // isi grafik diingat: ukuran layar berubah cukup digambar ulang, tanpa membaca lagi
+function angka() {
+  if (!aR) return; const a = aR, j = (V, i) => V.slice(i, i + 7).reduce((s, v) => s + v, 0), beda = (v, l, t) => v === l ? [`sama dengan ${t}`] : [E('b', { class: v > l ? 'naik' : 'turun', teks: `${v > l ? 'naik' : 'turun'} ${n(Math.abs(v - l))}` }), ` dari ${t}`], r = dG && j(dG, 23) / 7;
+  const isi = [['Main hari ini', n(a.H), dG ? beda(a.H, dG[28], 'kemarin') : []], ['Semua pemain', n(a.N), []], ['Rata-rata pemain per hari', dG ? r.toLocaleString('id-ID', { maximumFractionDigits: 1 }) : '', dG ? ['7 hari terakhir'] : []], ['Total waktu main', a.D > 36e4 ? n(Math.round(a.D / 3600)) + ' jam' : lama(a.D), [`rata-rata ${lama(a.N ? a.D / a.N : 0)} per pemain`]], ['Rata-rata main hari ini', lama(a.H ? a.hd / a.H : 0), ['per pemain']], ['Satu hari di game', a.hari ? lama(a.hari) : 'Belum ada', ['waktu nyata, rata-rata']]];
+  $('angka').replaceChildren(...isi.map(([t, v, k]) => E('div', {}, E('dt', { teks: t }), E('dd', { class: 'v', teks: v }), E('dd', { class: 'k' }, ...k))));
+}
+let dG = null, lG = 0, hG = 30; // isi grafik diingat: ukuran layar berubah cukup digambar ulang, tanpa membaca lagi
 async function grafik(ulang) {
-  if (ulang && !dG || !$('grafik').clientWidth && dG) return; const T = Array.from({ length: 30 }, (_, i) => Date.now() - (29 - i) * 864e5), V = dG = ulang ? dG : (await Promise.all(T.map(t => getAggregate(query(collection(db, 'harian'), where('tgl', '==', hariIni(t))), { n: count() })))).map(a => a.data().n);
-  const nm = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }), B = $('grafik'), W = Math.max(300, lG = B.clientWidth), H = 210, L = 34, bw = 24, Hh = H - bw;
-  const mx = Math.max(...V, 1), lk = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 1e4].find(s => mx / s <= 4) || mx, atas = Math.ceil(mx / lk) * lk, y = v => Hh - v / atas * (Hh - 14), s = (W - L) / 30, S = (t, a, ...k) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const i in a) e.setAttribute(i, a[i]); e.append(...k); return e; };
-  const g = S('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Jumlah pemain tiap hari, 30 hari terakhir' });
-  for (let v = 0; v <= atas; v += lk) g.append(S('line', { x1: L, x2: W, y1: y(v) + .5, y2: y(v) + .5, stroke: '#3a3027' }), S('text', { x: L - 10, y: y(v) + 5, 'text-anchor': 'end' }, n(v)));
-  const ket = E('div', { id: 'ket', hidden: true, role: 'status' }), tiap = W < 560 ? 7 : 5;
-  V.forEach((v, i) => { const x = L + i * s, w = Math.min(24, s - 3), xx = x + (s - w) / 2, q = S('g', { tabindex: 0, 'aria-label': `${nm(T[i])}: ${v} pemain` }, S('rect', { x, y: 0, width: s, height: Hh, fill: 'transparent' })); if (v) { const t = y(v), r = Math.min(4, Hh - t); q.append(S('path', { d: `M${xx} ${Hh}V${t + r}Q${xx} ${t} ${xx + r} ${t}H${xx + w - r}Q${xx + w} ${t} ${xx + w} ${t + r}V${Hh}Z`, class: 'b', fill: '#6f9bdc' })); }
-    if ((29 - i) % tiap === 0) g.append(S('text', { x: i === 29 ? W : x + s / 2, y: H - 3, 'text-anchor': i === 29 ? 'end' : 'middle' }, nm(T[i])));
-    const on = () => { ket.hidden = false; ket.textContent = `${nm(T[i])}: ${n(v)} pemain`; ket.style.transform = `translate(${Math.min(W - ket.offsetWidth, Math.max(0, x + s / 2 - ket.offsetWidth / 2))}px,${Math.max(0, y(v) - 44)}px)`; }; q.addEventListener('pointerenter', on); q.addEventListener('focus', on); q.addEventListener('blur', () => { ket.hidden = true; }); g.append(q); });
+  if (ulang && !dG || !$('grafik').clientWidth && dG) return; const T = Array.from({ length: 30 }, (_, i) => Date.now() - (29 - i) * 864e5); if (!ulang) { dG = (await Promise.all(T.map(t => getAggregate(query(collection(db, 'harian'), where('tgl', '==', hariIni(t))), { n: count() })))).map(a => a.data().n); angka(); }
+  const V = dG.slice(-hG), TT = T.slice(-hG), nm = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }), B = $('grafik'), W = Math.max(280, lG = B.clientWidth), H = 240, L = 34, bw = 28, Hh = H - bw;
+  const mx = Math.max(...V, 1), lk = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 1e4].find(s => mx / s <= 4) || mx, atas = Math.ceil(mx / lk) * lk, y = v => Hh - v / atas * (Hh - 14), s = (W - L) / hG, S = (t, a, ...k) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const i in a) e.setAttribute(i, a[i]); e.append(...k); return e; };
+  const g = S('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `Jumlah pemain tiap hari, ${hG} hari terakhir` });
+  for (let v = 0; v <= atas; v += lk) g.append(S('line', { x1: L, x2: W, y1: y(v) + .5, y2: y(v) + .5 }), S('text', { x: L - 10, y: y(v) + 5, 'text-anchor': 'end' }, n(v)));
+  const ket = E('div', { id: 'ket', hidden: true, role: 'status' }), tiap = hG === 7 ? 1 : hG === 14 ? W < 560 ? 3 : 2 : W < 560 ? 7 : 5;
+  V.forEach((v, i) => { const x = L + i * s, w = Math.min(44, s * .74), xx = x + (s - w) / 2, akhir = i === hG - 1, q = S('g', { tabindex: 0, class: akhir ? 'kini' : '', 'aria-label': `${nm(TT[i])}: ${v} pemain` }, S('rect', { x, y: 0, width: s, height: Hh, fill: 'transparent', stroke: 'none' })); if (v) { const t = y(v), r = Math.min(4, Hh - t), b = S('path', { d: `M${xx} ${Hh}V${t + r}Q${xx} ${t} ${xx + r} ${t}H${xx + w - r}Q${xx + w} ${t} ${xx + w} ${t + r}V${Hh}Z`, class: 'b' }); b.style.animationDelay = i * 12 + 'ms'; q.append(b); }
+    if ((hG - 1 - i) % tiap === 0) g.append(S('text', { x: akhir && hG > 7 ? W : x + s / 2, y: H - 3, 'text-anchor': akhir && hG > 7 ? 'end' : 'middle' }, akhir ? 'Hari ini' : nm(TT[i])));
+    const on = () => { ket.hidden = false; ket.textContent = `${nm(TT[i])}: ${n(v)} pemain`; ket.style.transform = `translate(${Math.min(W - ket.offsetWidth, Math.max(0, x + s / 2 - ket.offsetWidth / 2))}px,${Math.max(0, y(v) - 44)}px)`; }; q.addEventListener('pointerenter', on); q.addEventListener('focus', on); q.addEventListener('blur', () => { ket.hidden = true; }); g.append(q); });
   g.addEventListener('pointerleave', () => { ket.hidden = true; }); B.replaceChildren(g, ket);
-  $('grafikT').replaceChildren(E('table', {}, E('tbody', {}, ...V.map((v, i) => E('tr', {}, E('td', { teks: nm(T[i]) }), E('td', { class: 'n', teks: n(v) }))).reverse())));
+  $('grafikT').replaceChildren(E('table', {}, E('tbody', {}, ...V.map((v, i) => E('tr', {}, E('td', { teks: nm(TT[i]) }), E('td', { class: 'n', teks: n(v) }))).reverse())));
 }
+for (const b of document.querySelectorAll('#rtg button')) b.addEventListener('click', () => { hG = +b.dataset.h; for (const x of document.querySelectorAll('#rtg button')) x.setAttribute('aria-pressed', String(x === b)); coba(() => grafik(1), 'grafik'); });
 
 /* ---------- saran ---------- */
 const JN = { Saran: 'Saran', Bug: 'Ada yang rusak', Pujian: 'Yang disukai' };
@@ -66,10 +87,10 @@ function daftarSaran() {
   $('saran').replaceChildren(...L.length ? L.map(satuSaran) : [E('p', { class: 'ksg', teks: j ? 'Tidak ada saran jenis ini.' : N.semua ? 'Belum ada saran.' : 'Semua saran sudah dibalas.' })]);
 }
 function satuSaran(q) {
-  const e = E('article', { class: 'sr' }), ganti = () => e.replaceWith(satuSaran(q)), ket = E('p', { class: 'ket', role: 'status' }), nm = q.nama || 'Tamu ' + q.uid.slice(0, 5);
+  const e = E('article', { class: 'sr pnl' }), ganti = () => e.replaceWith(satuSaran(q)), ket = E('p', { class: 'ket', role: 'status' }), nm = q.nama || 'Tamu ' + q.uid.slice(0, 5);
   const galat = (b, x) => { console.warn('saran', x.code || x); b.disabled = false; ket.className = 'ket glt'; ket.textContent = x.code === 'permission-denied' ? 'Ditolak Firestore. Aturan untuk balasan belum diterbitkan.' : 'Belum tersimpan. Periksa internetmu, lalu coba lagi.'; };
   const tb = (teks, f, k = 'tx') => E('button', { type: 'button', class: k, teks, onclick: f }), d = E('div', { class: 'd' }, E('p', { teks: q.isi }));
-  e.append(E('div', { class: 'm' }, E('b', { teks: nm }), E('span', { class: q.jenis in JN ? q.jenis : '', teks: JN[q.jenis] || q.jenis }), E('span', { teks: lalu(ms(q.waktu)) }), E('span', { teks: q.alat + (/^t/.test(q.versi) ? ', versi ' + q.versi : '') })), d);
+  e.append(perisai({ id: q.uid, nama: q.nama, email: 1 }), E('div', { class: 'm' }, E('b', { teks: nm }), E('span', { class: 'jn ' + (q.jenis in JN ? q.jenis : ''), teks: JN[q.jenis] || q.jenis }), E('span', { teks: lalu(ms(q.waktu)) }), E('span', { teks: q.alat + (/^t/.test(q.versi) ? ', versi ' + q.versi : '') })), d);
   if (q.balas && !draf.has(q.id)) d.append(E('div', { class: 'bls' }, E('small', { teks: `Balasanmu, ${lalu(ms(q.balasWaktu))}. ${q.dibaca ? 'Sudah dibaca pemain.' : 'Belum dibaca pemain.'}` }), E('p', { teks: q.balas })));
   if (draf.has(q.id)) {
     const t = E('textarea', { maxlength: 2000, id: 'b-' + q.id }), k = E('button', { class: 'ut', type: 'submit', teks: q.balas ? 'Simpan balasan' : 'Kirim balasan' }); t.value = draf.get(q.id); t.addEventListener('input', () => draf.set(q.id, t.value));
@@ -87,7 +108,7 @@ function satuSaran(q) {
   d.append(E('div', { class: 'a' }, tb(q.balas ? 'Ubah balasan' : 'Balas', () => { draf.set(q.id, q.balas || ''); ganti(); document.getElementById('b-' + q.id)?.focus(); }, q.balas || q.selesai ? 'tx' : 'ut'), s, h), ket); return e;
 }
 $('jns').addEventListener('change', daftarSaran); $('bSaranLagi').addEventListener('click', async () => { const b = $('bSaranLagi'); b.disabled = true; await coba(() => saran(1), 'saran'); b.disabled = false; });
-for (const b of document.querySelectorAll('.plh button')) b.addEventListener('click', () => { N.semua = +b.dataset.s; for (const x of document.querySelectorAll('.plh button')) x.setAttribute('aria-pressed', String(x === b)); coba(saran, 'saran'); });
+for (const b of document.querySelectorAll('#slS button')) b.addEventListener('click', () => { N.semua = +b.dataset.s; for (const x of document.querySelectorAll('#slS button')) x.setAttribute('aria-pressed', String(x === b)); coba(saran, 'saran'); });
 
 /* ---------- pemain ---------- */
 /* Bacaan Firestore dihitung per baris, jadi tabel hanya mengambil 10 baris, sisanya kalau diminta. Yang sudah diambil diingat sampai Muat ulang ditekan.
@@ -141,23 +162,31 @@ function kaki() {
   $('kTeks').textContent = c || !m ? '' : S.utuh ? `Semua ${n(m)} pemain sudah tampil.` : `Menampilkan ${n(m)}${t ? ` dari ${n(t)}` : ''} pemain.${$('urut').disabled ? ' Urutan lain bisa dipilih setelah semuanya tampil.' : ''}`;
 }
 const nama = q => q.nama || 'Tamu ' + q.id.slice(0, 5);
-const perHari = q => q.hariN ? lama(q.hariD / q.hariN) : '';
-const buka = new Map(); // uid: wadah rincian yang sedang terbuka
+const perHari = q => q.hariN ? lama(q.hariD / q.hariN) : '', jalurBab = (r, nm = 1) => { const e = E('div', { class: 'jl' }, ...r.bab.map((_, i) => E('i', { class: i < r.n ? 'ok' : i === r.n && r.bh ? 'jln' : '' }))); if (nm) { e.setAttribute('role', 'img'); e.setAttribute('aria-label', `${r.n} dari ${r.bab.length} bab selesai`); } return e; };
+function bukaPemain(q) { laci(q, nama(q), [q.email || (q.nama ? 'Tamu' : 'Tamu tanpa nama'), q.saranAkhir ? 'pernah kirim saran' : ''].filter(Boolean).join(', '), w => isiRincian(q, w)); }
 function tabel() {
-  const c = KC(), L = baris(), td = (t, k, ...x) => E('td', { 'data-n': t, class: k || null }, ...x);
-  $('tabel').tBodies[0].replaceChildren(...L.length ? L.flatMap(q => {
-    const a = ms(q.akhir), kini = Date.now() - a < KINI, ada = Number.isFinite(q.quest), R = rP.get(q.id), lain = R ? R.m.reduce((s, x) => s + tamatN(x), 0) : 0, b = E('button', { class: 'tx', type: 'button', 'aria-expanded': String(buka.has(q.id)), teks: buka.has(q.id) ? 'Tutup' : 'Rincian' }); b.setAttribute('aria-label', `${buka.has(q.id) ? 'Tutup' : 'Buka'} rincian ${nama(q)}`);
-    b.onclick = () => { if (buka.delete(q.id)) tabel(); else { const w = E('div', { class: 'rc' }, E('p', { class: 'ksg', teks: 'Memuat rincian.' })); buka.set(q.id, w); tabel(); isiRincian(q, w); } $('tabel').querySelector(`[data-u="${q.id}"] button`)?.focus(); };
-    const r = E('tr', { 'data-u': q.id }, td('', '', E('b', { teks: nama(q) }), ...(R ? [E('small', { class: 'pke', teks: ke(R) })] : []), E('small', { teks: [q.email || (q.nama ? 'Tamu' : 'Tamu tanpa nama'), q.saranAkhir ? 'pernah kirim saran' : ''].filter(Boolean).join(', ') })), td('Lama main', 'n', kini && q.detik < 60 ? 'Baru mulai' : lama(q.detik)), td('Hari di game', '', q.hari ? `Hari ${n(q.hari)}` : '-', E('small', { teks: q.tempat || '' })), td('Quest selesai', ada ? 'n' : 'n nol', R ? n(tamatN(R)) : ada ? n(q.quest) : '-', ...(R && lain ? [E('small', { teks: `${n(lain)} di permainan sebelumnya` })] : [])), td('Koin', ada ? 'n' : 'n nol', ada ? n(q.koin) : '-'), td('Nyata per hari game', perHari(q) ? 'n' : 'n nol', perHari(q) || '-'), td('Terakhir main', kini ? 'kini' : '', kini ? 'Sedang main' : lalu(a), ...(kini ? [E('small', { teks: `tercatat ${lalu(a)}` })] : [])), td('', 'rcB', b));
-    return buka.has(q.id) ? [r, E('tr', { class: 'rcT' }, E('td', { colspan: 8 }, buka.get(q.id)))] : [r];
-  }) : [E('tr', {}, E('td', { colspan: 8, class: 'ksg', teks: S.tunggu ? 'Pilih tanggalnya dulu.' : c ? c.length < 3 && !lokal() ? 'Ketik minimal 3 huruf untuk mencari di semua pemain.' : hasil && hasil.l === c.toLowerCase() || lokal() ? 'Tidak ada pemain yang cocok. Coba huruf depan nama atau emailnya.' : 'Mencari.' : rentang() ? 'Tidak ada pemain di rentang ini.' : 'Belum ada yang main.' }))]); kaki();
-  const U = L.map(q => q.id).filter(u => !rP.has(u) && !mintaR.has(u)); if (U.length) bacaRincian(U).then(tabel, e => { console.warn('permainan ke', e); for (const u of U) rP.set(u, null); });
+  const c = KC(), L = baris(), sel = (k, v, s, t) => E('div', { class: 'angk ' + k }, E('small', { teks: t }), E('b', { teks: v }), ...(s ? [E('small', { teks: s })] : []));
+  $('tabel').replaceChildren(...L.length ? L.map(q => {
+    const a = ms(q.akhir), kini = Date.now() - a < KINI, ada = Number.isFinite(q.quest), R = rP.get(q.id), lain = R ? R.m.reduce((s, x) => s + tamatN(x), 0) : 0, Q = R ? tamatN(R) : ada ? q.quest : 0, akh = kini ? 'Sedang main' : lalu(a);
+    return E('li', { class: 'br_', 'data-u': q.id }, E('div', { class: 'org' }, perisai(q), E('div', {}, E('button', { class: 'bk', type: 'button', teks: nama(q), onclick: () => bukaPemain(q) }), ...(R ? [E('small', { class: 'pke', teks: ke(R) })] : []), E('small', { teks: [q.email || (q.nama ? 'Tamu' : 'Tamu tanpa nama'), q.saranAkhir ? 'pernah kirim saran' : ''].filter(Boolean).join(', ') }), E('small', { class: kini ? 'hp kini' : 'hp', teks: akh }))),
+      E('div', { class: 'tk' }, E('small', { teks: R && R.bab.length ? `Bab ${n(Math.min(R.n + 1, R.bab.length))} dari ${n(R.bab.length)}` : 'Kemajuan' }), ...(R && R.bab.length ? [jalurBab(R)] : []), E('small', { teks: ada ? `${n(Q)} quest warga selesai${lain ? `, ${n(lain)} di permainan sebelumnya` : ''}` : 'Belum tercatat' })),
+      sel('', q.hari ? `Hari ${n(q.hari)}` : '-', q.tempat, 'Di game'), sel('', kini && q.detik < 60 ? 'Baru mulai' : lama(q.detik), perHari(q) ? `${perHari(q)} per hari game` : '', 'Lama main'), sel('lp', ada ? n(q.koin) : '-', '', 'Koin'), E('div', { class: 'angk akh' }, E('small', { teks: 'Terakhir main' }), E('b', { class: kini ? 'kini' : null, teks: akh }), ...(kini ? [E('small', { teks: `tercatat ${lalu(a)}` })] : [])));
+  }) : [E('li', { class: 'pnl ksg', teks: S.tunggu ? 'Pilih tanggalnya dulu.' : c ? c.length < 3 && !lokal() ? 'Ketik minimal 3 huruf untuk mencari di semua pemain.' : hasil && hasil.l === c.toLowerCase() || lokal() ? 'Tidak ada pemain yang cocok. Coba huruf depan nama atau emailnya.' : 'Mencari.' : rentang() ? 'Tidak ada pemain di rentang ini.' : 'Belum ada yang main.' })]); kaki();
+  const U = L.map(q => q.id).filter(u => !rP.has(u) && !mintaR.has(u)); if (U.length) bacaRincian(U).then(() => { const f = document.activeElement?.closest?.('#tabel [data-u]')?.dataset.u; tabel(); if (f) document.querySelector(`#tabel [data-u="${CSS.escape(f)}"] .bk`)?.focus(); }, e => { console.warn('permainan ke', e); for (const u of U) rP.set(u, null); });
 }
 /* ---------- grafik batang mendatar: [nama, nilai, tulisan, nilai kedua] ---------- */
 const kosong = t => E('p', { class: 'ksg', teks: t });
 function batang(D, warna = '', mx = 0) {
   mx = mx || Math.max(1, ...D.map(d => d[1] + (d[3] || 0))); const ruas = (v, k) => { const i = E('i', { class: k }); i.style.width = v / mx * 100 + '%'; return i; };
   return E('ol', { class: 'bt' }, ...D.map(d => E('li', {}, E('b', { teks: String(d[0]) }), E('span', { class: 'bl', 'aria-hidden': 'true' }, ...(d[1] > 0 ? [ruas(d[1], warna)] : []), ...(d[3] > 0 ? [ruas(d[3], 'jln')] : [])), E('span', { class: 'v', teks: d[2] }))));
+}
+/* kolom tegak untuk hari-hari di game: satu hari satu kolom, rinciannya ditulis di atas waktu disentuh, diarahkan, atau dengan panah kiri kanan */
+function kolom(D, label, warna = '') {
+  const mx = Math.max(1, ...D.map(d => d[1])), K = E('div', { class: 'ktk', role: 'status' }), B = E('div', { class: 'kl ' + warna }, ...D.map(d => { const i = E('i', { class: d[1] ? '' : d[2] === 'Tidak tercatat' || d[2] === 'Sedang berjalan' ? 'ksn' : 'hk' }); i.style.setProperty('--t', d[1] ? Math.max(3, d[1] / mx * 100) + '%' : '0'); return i; }));
+  const w = E('div', { class: 'klm', tabindex: 0, role: 'group', 'aria-label': label + '. Panah kiri dan kanan untuk pindah hari.' }, K, B, E('div', { class: 'uj', 'aria-hidden': 'true' }, E('span', { teks: D[0][0] }), ...(D.length > 1 ? [E('span', { teks: D[D.length - 1][0] })] : []))); w.style.setProperty('--n', D.length); let p = D.reduce((a, d, i) => d[1] ? i : a, 0);
+  const pilih = i => { p = Math.max(0, Math.min(D.length - 1, i)); [...B.children].forEach((e, j) => e.classList.toggle('pl', j === p)); K.replaceChildren(E('span', { teks: D[p][0] + ': ' }), D[p][2]); }; pilih(p);
+  const di = e => { const i = [...B.children].findIndex(c => e.clientX <= c.getBoundingClientRect().right + 2); pilih(i < 0 ? D.length - 1 : i); }; B.addEventListener('pointermove', di); B.addEventListener('pointerdown', di);
+  w.addEventListener('keydown', e => { const k = { ArrowLeft: p - 1, ArrowRight: p + 1, Home: 0, End: D.length - 1 }[e.key]; if (k !== undefined) { e.preventDefault(); pilih(k); } }); return w;
 }
 const larik = v => Array.isArray(v) ? v.filter(Array.isArray) : [], bab = (j, ...x) => E('section', {}, E('h3', { teks: j }), ...x), sub = t => E('h4', { teks: t }), ang = v => Number.isFinite(+v) ? Math.max(0, +v) : 0;
 const legenda = (...x) => E('p', { class: 'lg' }, ...x.map(([k, t]) => E('span', {}, E('i', { class: k }), t)));
@@ -195,15 +224,12 @@ let rB = null; const semuaRincian = () => rB = rB || getDocs(query(collection(db
 async function perkembangan() {
   const R = await semuaRincian(), w = $('kembang');
   if (!R.length) { w.replaceChildren(kosong('Belum ada data. Terisi setelah ada yang bermain di versi ini.')); return; }
-  const J = R.reduce((a, r) => r.bab.length > a.length ? r.bab : a, []), B = J.map((j, i) => { const s = R.filter(r => r.n > i).length, k = R.filter(r => r.n === i && r.bh).length; return [`${i + 1}. ${j}`, s, n(s), k]; });
-  const Q = new Map(); for (const r of R) { const lihat = new Set(); for (const [id, j, f] of [...r.q, ...r.l]) { if (lihat.has(id)) continue; lihat.add(id); const q = Q.get(id) || Q.set(id, [j, 0, 0, 0]).get(id); if (f === 2) q[1]++; else if (f === 1) q[3]++; } }
-  const QL = [...Q.values()].sort((a, b) => b[1] - a[1] || b[3] - a[3]).slice(0, 12).map(q => [q[0], q[1], n(q[1]), q[3]]);
   const K = new Map(); for (const r of R) for (const [t, m, k] of r.L) { const a = K.get(t) || K.set(t, [t, 0, 0]).get(t); a[1] += m; a[2] += k; }
   const H = R.flatMap(r => r.h.filter(h => !h[4]).map(h => h[1] / 60)), bts = [[0, 10, 'Di bawah 10 menit'], [10, 20, '10 sampai 20 menit'], [20, 30, '20 sampai 30 menit'], [30, 45, '30 sampai 45 menit'], [45, 60, '45 sampai 60 menit'], [60, 1e9, 'Lebih dari 1 jam']];
-  w.replaceChildren(E('div', { class: 'rcI' },
-    bab('Quest', E('p', { class: 'ket', teks: 'Berapa pemain yang menyelesaikannya.' }), legenda(['', 'Selesai'], ['jln', 'Sedang berjalan']), sub('Cerita utama'), batang(B, '', R.length), sub('Quest warga'), QL.length ? batang(QL, '', R.length) : kosong('Belum ada yang dimulai.')),
-    bab('Koin', E('p', { class: 'ket', teks: `Masuk dan keluar dijumlah dari ${n(R.length)} pemain. Menyimpan uang di peti gudang tidak dihitung keluar.` }), ...punya(...['ada', 'peti'].map(k => Math.round(R.reduce((s, r) => s + r[k], 0) / R.length)), 'rata-rata '), ...grafikKoin([...K.values()], 7)),
-    bab('Waktu nyata per hari di game', E('p', { class: 'ket', teks: 'Berapa lama pemain menjalani satu hari penuh di dalam game.' }), H.length ? batang(bts.map(([a, b, t]) => { const v = H.filter(x => x >= a && x < b).length; return [t, v, `${n(v)} hari`]; })) : kosong('Belum ada satu hari penuh.'))));
+  const rt = k => Math.round(R.reduce((s, r) => s + r[k], 0) / R.length), pj = (...x) => E('section', { class: 'pnl' }, ...x), A = [...K.values()], mk = (i, k) => { const B = puncak(A, i, 9), t = B.reduce((s, a) => s + a[1], 0); return [E('div', { class: 'jdl' }, E('h2', { teks: i === 1 ? 'Koin masuk' : 'Koin keluar' }), E('b', { teks: `${n(t)} koin` })), B.length ? batang(B, k) : kosong('Belum ada.')]; };
+  w.replaceChildren(E('p', { class: 'ket', teks: `Dijumlah dari permainan terakhir ${n(R.length)} pemain. Menyimpan uang di peti gudang tidak dihitung keluar.` }), E('div', { class: 'dua sama' }, pj(...mk(1, '')), pj(...mk(2, 'klr')),
+    pj(E('h2', { teks: 'Uang rata-rata pemain' }), batang([['Di dompet', rt('ada'), n(rt('ada'))], ['Di peti gudang', rt('peti'), n(rt('peti'))]], '', Math.max(1, rt('ada'), rt('peti')))),
+    pj(E('h2', { teks: 'Lama nyata satu hari di game' }), H.length ? batang(bts.map(([a, b, t]) => { const v = H.filter(x => x >= a && x < b).length; return [t, v, `${n(v)} hari`]; })) : kosong('Belum ada satu hari penuh.'))));
 }
 
 /* ---------- tab Quest: siapa yang menyelesaikan, berapa lama, dan apakah sempat tumbang ---------- */
@@ -222,12 +248,12 @@ export function susunQuest(R) {
   for (const q of M.values()) { const S = q.B.filter(b => b.st === 2), U = S.filter(b => b.d >= 0 && b.u), C = q.B.filter(b => b.d >= 0); Object.assign(q, { S, orang: new Set(S.map(b => b.uid)).size, jalan: q.B.filter(b => b.st === 1).length, rata: U.length ? U.reduce((s, b) => s + b.d, 0) / U.length : -1, catat: C.length, t: C.reduce((s, b) => s + b.t, 0), p: C.reduce((s, b) => s + b.p, 0) }); }
   return [...M.values()].filter(q => q.bab || q.B.length);
 }
-const namaQ = new Map(), bukaQ = new Map(); // nama pemain dibaca hanya untuk baris yang ditampilkan
-async function bacaNama(U) { const L = [...new Set(U)].filter(u => !namaQ.has(u)), K = []; for (let i = 0; i < L.length; i += 30) K.push(L.slice(i, i + 30)); await Promise.all(K.map(async k => { const Q = await getDocs(query(P, where(documentId(), 'in', k))); for (const u of k) namaQ.set(u, nama({ id: u })); for (const d of Q.docs) namaQ.set(d.id, nama({ id: d.id, ...d.data() })); })); }
+const namaQ = new Map(), gQ = new Set(); // nama pemain dibaca hanya untuk baris yang ditampilkan
+async function bacaNama(U) { const L = [...new Set(U)].filter(u => !namaQ.has(u)), K = []; for (let i = 0; i < L.length; i += 30) K.push(L.slice(i, i + 30)); await Promise.all(K.map(async k => { const Q = await getDocs(query(P, where(documentId(), 'in', k))); for (const u of k) namaQ.set(u, nama({ id: u })); for (const d of Q.docs) { const q = { id: d.id, ...d.data() }; namaQ.set(d.id, nama(q)); if (q.email) gQ.add(d.id); } })); }
 const tumbangQ = b => b.d < 0 ? ['nol', 'Belum tercatat'] : b.t ? ['tw', `Mati ${n(b.t)} kali${b.p ? `, pingsan ${n(b.p)} kali` : ''}`] : b.p ? ['ps', `Tidak mati, pingsan ${n(b.p)} kali`] : ['am', b.u ? 'Tidak mati' : 'Tidak mati sejak dicatat'];
 function barisQ(b) {
-  const [k, t] = tumbangQ(b), hr = b.st !== 1 ? b.z ? b.a === b.z ? `hari ${n(b.a)}` : `hari ${n(b.a)} sampai ${n(b.z)}` : b.a ? `sejak hari ${n(b.a)}` : '' : `sejak hari ${n(b.a)}`;
-  return E('li', {}, E('b', { teks: namaQ.get(b.uid) || 'Tamu ' + b.uid.slice(0, 5) }, ...(b.w || b.pm ? [E('small', { teks: [b.pm ? `permainan ke-${n(b.pm)}` : '', b.w ? lalu(b.w * 6e4) : ''].filter(Boolean).join(', ') })] : [])), E('span', { class: b.d < 0 ? 'nol' : null, teks: b.d < 0 ? 'Waktu belum tercatat' : (b.u ? '' : 'Lebih dari ') + lama(b.d) }, E('small', { teks: hr && `Di game: ${hr}` })), E('span', { class: k, teks: t }));
+  const [k, t] = tumbangQ(b), hr = b.st !== 1 && b.z ? b.a === b.z ? `hari ${n(b.a)}` : `hari ${n(b.a)} sampai ${n(b.z)}` : b.a ? `sejak hari ${n(b.a)}` : '', nm = namaQ.get(b.uid) || 'Tamu ' + b.uid.slice(0, 5);
+  return E('li', {}, perisai({ id: b.uid, nama: nm, email: gQ.has(b.uid) }), E('div', {}, E('b', { teks: nm }), E('small', { teks: [b.pm ? `Permainan ke-${n(b.pm)}` : '', hr, b.w ? lalu(b.w * 6e4) : ''].filter(Boolean).join(', ') })), E('div', { class: 'hs' }, E('span', { class: b.d < 0 ? 'nol' : null, teks: b.d < 0 ? 'Waktu belum tercatat' : (b.u ? '' : 'Lebih dari ') + lama(b.d) }), ...(b.d < 0 ? [] : [E('small', {}, E('span', { class: k, teks: t }))])));
 }
 async function isiQuest(q, w, maks = 10) {
   // yang selesai paling baru di atas; yang waktunya belum tercatat di bawah
@@ -235,21 +261,19 @@ async function isiQuest(q, w, maks = 10) {
   if (!G.length) { w.replaceChildren(kosong('Belum ada yang memulai.')); return; }
   try { await bacaNama(T.flatMap(g => g[1].map(b => b.uid))); } catch (e) { console.warn('nama', e); w.replaceChildren(kosong('Nama pemain gagal dimuat. Tutup, lalu buka lagi.')); return; }
   const sisa = T.some(g => g[2] > g[1].length), b = E('button', { class: 'tx', type: 'button', teks: 'Tampilkan semua' }); b.onclick = () => { b.disabled = true; isiQuest(q, w, 1e9); };
-  const U = q.S.filter(b => b.d >= 0 && b.u).map(b => b.d); w.replaceChildren(...(U.length > 1 ? [E('p', { class: 'ket', teks: `Tercepat ${lama(Math.min(...U))}, terlama ${lama(Math.max(...U))}.` })] : []), ...T.flatMap(([j, L, m]) => [sub(`${j} (${n(m)})`), E('ol', { class: 'qp' }, ...L.map(barisQ))]), ...(sisa ? [b] : []));
+  const U = q.S.filter(b => b.d >= 0 && b.u).map(b => b.d), mati = q.catat ? n(q.t) + ' kali' : '-';
+  w.replaceChildren(ringkasL([['Selesai', `${n(q.S.length)} kali`], ['Rata-rata waktu', q.rata < 0 ? '-' : lama(q.rata)], ...(U.length > 1 ? [['Tercepat', lama(Math.min(...U))], ['Terlama', lama(Math.max(...U))]] : []), ['Mati', mati], ['Pingsan', q.catat ? n(q.p) + ' kali' : '-']]), ...T.flatMap(([j, L, m]) => [sub(`${j} (${n(m)})`), E('ol', { class: 'qp' }, ...L.map(barisQ))]), ...(sisa ? [b] : []));
 }
-function tabelQuest(D) {
-  const td = (t, k, ...x) => E('td', { 'data-n': t, class: k || null }, ...x), ang_ = (t, v, ada = 1) => td(t, v && ada ? 'n' : 'n nol', ada ? n(v) : '-');
-  const satu = q => {
-    const b = E('button', { class: 'tx', type: 'button', 'aria-expanded': String(bukaQ.has(q.id)), teks: bukaQ.has(q.id) ? 'Tutup' : 'Lihat pemain' }); b.setAttribute('aria-label', `${bukaQ.has(q.id) ? 'Tutup' : 'Lihat'} pemain ${q.j}`); b.hidden = !q.B.length;
-    b.onclick = () => { if (!bukaQ.delete(q.id)) { const w = E('div', { class: 'rc' }, kosong('Memuat pemain.')); bukaQ.set(q.id, w); isiQuest(q, w); } gambarQuest(); document.querySelector(`#quest [data-q="${CSS.escape(q.id)}"] button`)?.focus(); };
-    const r = E('tr', { 'data-q': q.id }, td('', '', E('b', { teks: q.j })), td('Selesai', q.S.length ? 'n' : 'n nol', `${n(q.S.length)} kali`), ang_('Oleh pemain', q.orang), ang_('Masih berjalan', q.jalan), td('Rata-rata waktu', q.rata < 0 ? 'n nol' : 'n', q.rata < 0 ? '-' : lama(q.rata)), ang_('Mati', q.t, q.catat), ang_('Pingsan', q.p, q.catat), td('', 'rcB', b));
-    return bukaQ.has(q.id) ? [r, E('tr', { class: 'rcT' }, E('td', { colspan: 8 }, bukaQ.get(q.id)))] : [r];
-  };
-  return E('div', { class: 'gl' }, E('table', { class: 'tb' }, E('thead', {}, E('tr', {}, E('th', { teks: 'Quest' }), ...['Selesai', 'Oleh pemain', 'Masih berjalan', 'Rata-rata waktu', 'Mati', 'Pingsan'].map(t => E('th', { class: 'n', teks: t })), E('th', {}, E('span', { class: 'sr-only', teks: 'Pemain' })))), E('tbody', {}, ...D.flatMap(satu))));
+const ringkasL = D => E('dl', { class: 'rgk' }, ...D.map(([t, v]) => E('div', {}, E('dt', { teks: t }), E('dd', { teks: v }))));
+function tabelQuest(D, mx) {
+  return E('ul', { class: 'dft' }, ...D.map(q => { const lb = (v, k) => { const i = E('i', { class: k }); i.style.width = v / mx * 100 + '%'; return i; }, kt = `Selesai ${n(q.S.length)} kali oleh ${n(q.orang)} pemain`;
+    return E('li', { class: 'br_', 'data-q': q.id }, E('div', {}, E('button', { class: 'bk', type: 'button', teks: q.j, onclick: () => laci(null, q.j, `${kt}.`, w => isiQuest(q, w)) })), E('div', { class: 'btg' }, E('div', { class: 'pjg', 'aria-hidden': 'true' }, ...(q.orang ? [lb(q.orang, '')] : []), ...(q.jalan ? [lb(q.jalan, 'jln')] : [])), E('small', { teks: `${kt}${q.jalan ? `, ${n(q.jalan)} masih berjalan` : ''}` })),
+      E('div', { class: 'angk' }, E('small', { teks: 'Rata-rata waktu' }), E('b', { class: q.rata < 0 ? 'nol' : null, teks: q.rata < 0 ? '-' : lama(q.rata) })), E('div', { class: 'angk' }, E('small', { teks: 'Mati' }), E('b', { class: q.t ? 'tw' : 'nol', teks: q.catat ? `${n(q.t)} kali` : '-' }), ...(q.p ? [E('small', { teks: `pingsan ${n(q.p)} kali` })] : []))); }));
 }
 let dQ = []; function gambarQuest() {
-  const A = dQ.filter(q => q.bab), B = dQ.filter(q => !q.bab).sort((a, b) => b.S.length - a.S.length || b.jalan - a.jalan);
-  $('quest').replaceChildren(E('p', { class: 'ket', teks: 'Waktu adalah lama bermain sejak quest dimulai sampai selesai, termasuk waktu untuk kegiatan lain. Waktu, mati, dan pingsan baru dicatat mulai 2 Januari 2027 malam, jadi quest yang selesai sebelumnya tertulis belum tercatat.' }), E('h2', { teks: 'Cerita utama' }), A.length ? tabelQuest(A) : kosong('Belum ada data.'), E('h2', { teks: 'Quest warga' }), B.length ? tabelQuest(B) : kosong('Belum ada yang dimulai.'));
+  const A = dQ.filter(q => q.bab), B = dQ.filter(q => !q.bab).sort((a, b) => b.S.length - a.S.length || b.jalan - a.jalan), mx = Math.max(1, ...dQ.map(q => q.orang + q.jalan));
+  $('quest').replaceChildren(E('div', { class: 'jdl' }, E('h2', { teks: 'Cerita utama' }), legenda(['', 'Pemain yang sudah selesai'], ['jln', 'Masih berjalan'])), A.length ? tabelQuest(A, mx) : kosong('Belum ada data.'), E('h2', { teks: 'Quest warga' }), B.length ? tabelQuest(B, mx) : kosong('Belum ada yang dimulai.'),
+    E('p', { class: 'ket', teks: 'Waktu adalah lama bermain sejak quest dimulai sampai selesai, termasuk waktu untuk kegiatan lain. Waktu, mati, dan pingsan baru dicatat mulai 2 Januari 2027 malam, jadi quest yang selesai sebelumnya tertulis belum tercatat.' }));
 }
 async function quest() { dQ = susunQuest(await semuaRincian()); gambarQuest(); }
 
@@ -261,25 +285,23 @@ export function susunHari(H, kini, i, teks) {
   const B = H.flatMap((h, j) => [...(j && h[0] > ujung(H[j - 1]) + 1 ? [kosongH(ujung(H[j - 1]) + 1, h[0] - 1)] : []), h[4] ? [nm(h[0], h[4]), 0, besar(kjdn(h[3])) || 'Dilewati'] : [nm(h[0], h[0]), h[i], teks(h[i]) + (h[3] && kjdn(h[3]) ? ', ' + kjdn(h[3]) : '')]]);
   const z = H.length ? ujung(H[H.length - 1]) : 0; if (z && kini > z + 1) B.push(kosongH(z + 1, kini - 1)); if (kini) B.push([nm(kini, kini), 0, 'Sedang berjalan']); return B;
 }
-const butir = (j, t, ok) => E('li', { class: ok ? 'ok' : null }, E('b', { teks: j }), E('span', { teks: t })), daf = (...x) => E('ul', {}, ...x);
-/* tiga kolom untuk satu permainan. kini: hari yang sedang berjalan, 0 untuk permainan lama */
+const butir = (j, t, ok) => E('li', { class: ok ? 'q_ ok' : 'q_' }, E('b', { teks: j }), E('span', { teks: t })), daf = (...x) => E('ul', {}, ...x);
+/* kini: hari yang sedang berjalan, 0 untuk permainan lama */
 function isiMain(r, kini) {
-  const H = r.h.slice(-10), jalur = E('div', { class: 'jl', 'aria-hidden': 'true' }, ...r.bab.map((_, i) => E('i', { class: i < r.n ? 'ok' : i === r.n && r.bh ? 'jln' : '' })));
-  const cerita = !r.adaB ? [kosong('Cerita utamanya tidak tercatat.')] : [sub(`Cerita utama, ${r.n} dari ${r.bab.length} bab selesai`), jalur, r.bh ? daf(...r.bab.slice(0, r.n).map((j, i) => butir(`${i + 1}. ${j}`, 'Selesai', 1)), ...(r.n < r.bab.length ? [butir(`${r.n + 1}. ${r.bab[r.n]}`, kini ? `Berjalan sejak hari ${n(r.bh)}` : `Belum selesai, mulai hari ${n(r.bh)}`)] : [])) : kosong('Belum dimulai.')];
-  const quest = bab('Quest', ...cerita, sub('Quest warga'), r.q.length ? daf(...r.q.map(x => butir(x[1], x[2] === 2 ? x[4] ? `Selesai, hari ${n(x[3])} sampai ${n(x[4])}` : 'Selesai' : x[2] === 3 ? 'Terputus sebelum selesai' : kini ? `Berjalan sejak hari ${n(x[3])}` : `Belum selesai, mulai hari ${n(x[3])}`, x[2] === 2))) : kosong(kini ? 'Belum ada yang dimulai.' : 'Tidak ada yang dimulai.'));
-  const harian = (i, t) => batang(susunHari(H, kini, i, t), '', Math.max(1, ...H.map(h => h[i]))), P = r.h.filter(h => !h[4]);
-  const koin = bab('Koin', ...(r.adaK ? [E('p', { class: 'ket', teks: 'Menyimpan uang di peti gudang tidak dihitung keluar.' }), ...punya(r.ada, r.peti), ...grafikKoin(r.L, 6)] : [kosong('Koin masuk dan keluarnya tidak tercatat.')]), ...(H.length ? [sub('Isi dompet di akhir hari'), harian(2, n)] : []));
-  const waktu = bab('Waktu nyata per hari di game', P.length ? E('p', { class: 'ket', teks: `Rata-rata ${lama(P.reduce((s, h) => s + h[1], 0) / P.length)} dari ${n(P.length)} hari yang dimainkan penuh. Hari yang dilewati game, misalnya karena dikurung, tidak dihitung.` }) : kosong('Belum ada satu hari penuh.'), ...(H.length ? [harian(1, lama)] : []));
+  const H = r.h, cerita = !r.adaB ? [kosong('Cerita utamanya tidak tercatat.')] : [sub(`Cerita utama, ${r.n} dari ${r.bab.length} bab selesai`), jalurBab(r), r.bh ? daf(...r.bab.slice(0, r.n).map((j, i) => butir(`${i + 1}. ${j}`, 'Selesai', 1)), ...(r.n < r.bab.length ? [butir(`${r.n + 1}. ${r.bab[r.n]}`, kini ? `Berjalan sejak hari ${n(r.bh)}` : `Belum selesai, mulai hari ${n(r.bh)}`)] : [])) : kosong('Belum dimulai.')];
+  const wkt = x => x.length > 5 ? `, ${x[8] ? '' : 'lebih dari '}${lama(x[5])}${x[6] ? `, mati ${n(x[6])} kali` : ''}` : '';
+  const quest = bab('Quest', ...cerita, sub('Quest warga'), r.q.length ? daf(...r.q.map(x => butir(x[1], (x[2] === 2 ? x[4] ? `Selesai, hari ${n(x[3])} sampai ${n(x[4])}` : 'Selesai' : x[2] === 3 ? 'Terputus sebelum selesai' : kini ? `Berjalan sejak hari ${n(x[3])}` : `Belum selesai, mulai hari ${n(x[3])}`) + wkt(x), x[2] === 2))) : kosong(kini ? 'Belum ada yang dimulai.' : 'Tidak ada yang dimulai.'));
+  const koin = bab('Koin', ...(r.adaK ? [...punya(r.ada, r.peti), ...grafikKoin(r.L, 6)] : [kosong('Koin masuk dan keluarnya tidak tercatat.')])), P = r.h.filter(h => !h[4]);
+  const waktu = E('section', { class: 'lbr2' }, E('h3', { teks: 'Hari demi hari di game' }), ...(H.length ? [E('div', { class: 'rcI' }, E('div', {}, sub(`Waktu nyata${P.length ? `, rata-rata ${lama(P.reduce((s, h) => s + h[1], 0) / P.length)}` : ''}`), kolom(susunHari(H, kini, 1, lama), 'Waktu nyata tiap hari di game')), E('div', {}, sub('Isi dompet di akhir hari'), kolom(susunHari(H, kini, 2, v => `${n(v)} koin`), 'Isi dompet tiap hari', 'em')))] : [kosong('Belum ada satu hari penuh.')]));
   return E('div', { class: 'rcI' }, quest, koin, waktu);
 }
-const ketMain = (r, hr) => [hr ? `hari ${n(hr)}` : '', r.mn ? `dimainkan ${lama(r.mn)}` : '', `${n(tamatN(r))} quest warga selesai`, r.adaB ? `${n(r.n)} bab selesai` : ''].filter(Boolean).join(', ');
 async function isiRincian(q, w) {
   let r; try { await bacaRincian([q.id]); if (!rP.has(q.id)) await new Promise(f => setTimeout(f, 800)); r = rP.get(q.id); } catch (e) { console.warn('rincian', e); w.replaceChildren(kosong('Rincian gagal dimuat. Tutup, lalu buka lagi.')); return; }
-  const info = E('p', { class: 'ket', teks: `Main ${n(q.sesi)} kali, pertama ${tgl(ms(q.pertama), 0)}, di ${q.alat || 'perangkat lain'}${q.versi ? ', versi ' + q.versi : ''}.` });
+  const info = E('p', { class: 'ket', teks: `Main ${n(q.sesi)} kali selama ${lama(q.detik)}, pertama ${tgl(ms(q.pertama), 0)}, di ${q.alat || 'perangkat lain'}${q.versi ? ', versi ' + q.versi : ''}.` }); info.style.marginBottom = '16px';
   if (!r) { w.replaceChildren(info, kosong('Belum ada rincian. Terisi setelah pemain ini bermain lagi.')); return; }
-  const hr = r.hr || q.hari || 0;
-  w.replaceChildren(info, E('div', { class: 'pm skr' }, E('h3', { teks: `${ke(r)}, permainan sekarang` }), E('p', { class: 'ket', teks: besar(ketMain(r, hr)) + '.' }), isiMain(r, hr)),
-    ...(r.m.length ? r.m.map(x => E('details', { class: 'pm' }, E('summary', {}, E('b', { teks: `${ke(x)}, permainan sebelumnya` }), E('small', { teks: besar(ketMain(x, x.hr)) })), isiMain(x, 0))) : [E('p', { class: 'ket', teks: r.no > 1 ? 'Rincian permainan sebelumnya sudah tidak tersimpan.' : 'Belum ada permainan sebelumnya.' })]));
+  const A = [r, ...r.m], isi = E('div', {}), T = E('div', { class: 'plh pmT', role: 'group', 'aria-label': 'Permainan' }, ...A.map(x => E('button', { type: 'button', teks: `Permainan ke-${n(x.no)}${x === r ? ', sekarang' : ''}`, onclick: () => buka(x) })));
+  const buka = x => { A.forEach((y, i) => T.children[i].setAttribute('aria-pressed', String(x === y))); const hr = x === r ? r.hr || q.hari || 0 : x.hr; isi.replaceChildren(...(x.x ? [E('p', { class: 'ket', teks: 'Nomor dan pemisahannya perkiraan, karena dulu datanya tercampur.' })] : []), ringkasL([['Hari di game', hr ? n(hr) : '-'], ['Dimainkan', x.mn ? lama(x.mn) : '-'], ['Bab selesai', x.adaB ? `${n(x.n)} dari ${n(x.bab.length)}` : '-'], ['Quest warga', n(tamatN(x))]]), isiMain(x, x === r ? hr : 0)); };
+  buka(r); w.replaceChildren(info, T, isi);
 }
 const muat = (m = 0) => coba(async () => { await pemain(m); if (KC()) await cari(); }, 'pemain');
 $('cari').addEventListener('input', () => { tabel(); clearTimeout(tC); tC = setTimeout(() => coba(cari, 'pencarian'), 500); }); $('bLagi').addEventListener('click', () => muat(HAL)); $('bSemua').addEventListener('click', () => coba(semuaPemain, 'pemain'));
@@ -295,13 +317,13 @@ $('bCsv').addEventListener('click', () => {
 /* ---------- tab: tiap bagian baru dibaca dari Firestore waktu tabnya dibuka ---------- */
 const TAB = { ringkasan: () => [coba(ringkasan, 'ringkasan'), coba(() => grafik(), 'grafik')], pemain: () => [coba(hitungPemain, 'pemain'), muat()], quest: () => [coba(quest, 'quest')], saran: () => [coba(saran, 'saran')], kemajuan: () => [coba(perkembangan, 'kemajuan')] }, sudah = new Set(); let tab = '';
 function bukaTab(t = location.hash.slice(1)) {
-  tab = Object.hasOwn(TAB, t) ? t : 'ringkasan'; for (const x in TAB) { const b = $('t-' + x), ya = x === tab; b.setAttribute('aria-selected', String(ya)); b.tabIndex = ya ? 0 : -1; $('p-' + x).hidden = !ya; }
+  const lama_ = tab; tab = Object.hasOwn(TAB, t) ? t : 'ringkasan'; $('isi').dataset.tab = tab; if (lama_ !== tab) scrollTo(0, 0); tulisKet(); for (const x in TAB) { const b = $('t-' + x), ya = x === tab; b.setAttribute('aria-selected', String(ya)); b.tabIndex = ya ? 0 : -1; $('p-' + x).hidden = !ya; }
   if (tab === 'ringkasan' && dG && $('grafik').clientWidth !== lG) grafik(1);
 }
-const isiTab = () => { if (!punyaAkses || sudah.has(tab)) return; sudah.add(tab); return Promise.all(TAB[tab]()); };
+const isiTab = () => { if (!punyaAkses || sudah.has(tab)) return; sudah.add(tab); const w = { ringkasan: 'hidup', pemain: 'tabel', quest: 'quest', saran: 'saran', kemajuan: 'kembang' }[tab]; if (!$(w).childElementCount) tunggu($(w), 5); return Promise.all(TAB[tab]()); };
 const pindah = t => { history.replaceState(null, '', '#' + t); bukaTab(t); isiTab(); };
 $('tab').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) pindah(b.id.slice(2)); });
 $('tab').addEventListener('keydown', e => { const K = Object.keys(TAB), i = K.indexOf(tab), k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: K.length - 1 }[e.key]; if (k === undefined) return; e.preventDefault(); const t = K[(k + K.length) % K.length]; pindah(t); $('t-' + t).focus(); });
 addEventListener('hashchange', () => { bukaTab(); isiTab(); });
-async function segarkan() { buka.clear(); bukaQ.clear(); namaQ.clear(); rP.clear(); rB = null; ingat.clear(); sudah.clear(); hasil = null; hP = null; const b = $('bSegar'); b.disabled = true; $('galat').textContent = ''; await Promise.all([isiTab(), ...(tab === 'saran' ? [] : [coba(hitungSaran, 'jumlah saran')])]); b.disabled = false; }
+async function segarkan() { namaQ.clear(); gQ.clear(); rP.clear(); rB = null; ingat.clear(); sudah.clear(); hasil = null; hP = null; const b = $('bSegar'); b.disabled = true; $('galat').textContent = ''; await Promise.all([isiTab(), ...(tab === 'saran' ? [] : [coba(hitungSaran, 'jumlah saran')])]); b.disabled = false; }
 $('bSegar').addEventListener('click', segarkan); let tU = 0; addEventListener('resize', () => { clearTimeout(tU); tU = setTimeout(() => { if (punyaAkses && $('grafik').clientWidth !== lG) coba(() => grafik(1), 'grafik'); }, 400); });
