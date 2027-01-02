@@ -31,6 +31,7 @@ a{color:inherit;text-underline-offset:.2em}
 /* tombol: sapuan merah yang sama dengan menu game */
 .main{display:inline-block;padding:16px 62px 18px 30px;background:url(gambar/merah.webp) center/100% 100% no-repeat;color:#fff;font-weight:700;font-size:23px;line-height:1.2;text-decoration:none;text-shadow:0 1px 3px #0009;transition:filter .15s}
 .main:hover{filter:brightness(1.2)}
+#bPasang{display:block;min-height:48px;margin-top:8px;padding:0;border:0;background:none;color:var(--tulang);font:700 20px/1.2 "Alegreya Sans",system-ui,sans-serif;text-decoration:underline;text-decoration-color:#c3cedb80;text-underline-offset:.3em;text-shadow:0 1px 4px #000;cursor:pointer}#bPasang:hover{color:#fff;text-decoration-color:#fff}
 
 /* baris atas */
 #atas{position:absolute;z-index:2;top:14px;right:calc(var(--tepi) - 20px);display:flex;align-items:center;gap:2px;padding:5px 26px 5px 16px;border:0 solid transparent;border-image:var(--rn-sapu) 30 150 30 40 fill/12px 54px 12px 22px/6px 12px 6px 8px stretch}
@@ -126,6 +127,7 @@ footer p{max-width:60em}footer p+p{margin-top:8px}footer .ai{color:#efe6d3;font-
   <div id="judul">
     <h1>Ranera <span>Memory of the Blue Banner</span></h1>
     <a class="main mulai" href="main/">Mainkan di browser</a>
+    <button type="button" id="bPasang" hidden>Pasang aplikasi</button>
     <p class="ai">Dibuat menggunakan AI Claude</p>
   </div>
 </header>

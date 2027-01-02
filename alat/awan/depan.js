@@ -3,6 +3,7 @@ import { saatAkun, google, namaAkun, keluar, namaTamu, auth } from './dasar.js';
 import { naikkan, adaBeda, kosongkan, meta } from './simpanan.js';
 import { pilihIdentitas, punyaIdentitas } from './tamu.js';
 import { tanya, jendelaSaran } from './jendela.js';
+import { tombolPasang } from './pasang.js';
 import { notifBalas } from './balas.js';
 import { notifLayar } from './layar.js';
 import { notifBaru } from './baru.js';
@@ -28,7 +29,7 @@ async function keluarAkun() {
 for (const a of document.querySelectorAll('.mulai')) a.addEventListener('click', async e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); if (sibuk) return; sibuk = 1; try { if (!await punyaIdentitas()) { const v = await pilihIdentitas(); tulis(auth.currentUser); if (!v) return; } location.href = a.href; } finally { sibuk = 0; } });
 $('keluar').addEventListener('click', keluarAkun);
 notifLayar({ bisaPenuh: false }); notifBalas({ versi: 'web', kelas: 'dpn', tenang: () => !sibuk }); notifBaru({ kelas: 'dpn', tenang: () => !sibuk });
-$('bSaran').addEventListener('click', () => jendelaSaran('web'));
+$('bSaran').addEventListener('click', () => jendelaSaran('web')); tombolPasang($('bPasang'));
 try {
   const O = localStorage.getItem('kotaNyataO'), q = [O && JSON.parse(O.slice(0, O.indexOf('\n'))), JSON.parse(localStorage.getItem('kotaNyataR') || 'null')].filter(q => q && q.i).sort((a, b) => b.t - a.t)[0];
   if (q) for (const a of document.querySelectorAll('.mulai')) a.textContent = `Lanjutkan hari ke-${(q.i.hr | 0) + 1}`;

@@ -5,6 +5,7 @@ import { samakan, naikkan, adaBeda, kosongkan, KUNCI, meta } from './simpanan.js
 import { detakHari, simpanHari, hariUtuh, buangHari, potret } from './rinci.js';
 import { pilihIdentitas, punyaIdentitas } from './tamu.js';
 import { E, tanya, jendela, jendelaSaran } from './jendela.js';
+import { tombolPasang } from './pasang.js';
 import { notifBalas } from './balas.js';
 import { notifLayar } from './layar.js';
 import { notifBaru } from './baru.js';
@@ -20,13 +21,13 @@ html body #judul .rnM [hidden]{display:none}html body #judul.masuk .rnM{opacity:
 html body #judul .rnM button{min-height:44px;max-width:38vw;padding:0 4px;border:0;border-radius:0;background:none;box-shadow:none;color:#efe6d3;font:700 clamp(16px,4.2vh,21px)/1.15 "Alegreya Sans",sans-serif;text-shadow:0 1px 4px #000,0 0 10px #000c;cursor:pointer;touch-action:manipulation;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 html body #judul .rnM button:focus-visible{outline:2px solid #efe6d3;outline-offset:2px}@media(hover:hover){html body #judul .rnM button:hover{color:#fff}}
 html body #judul .rnAI{position:absolute;right:calc(3.2vw + env(safe-area-inset-right));bottom:calc(1.2vh + env(safe-area-inset-bottom));z-index:3;margin:0;color:#d9ceb8;font:500 14px/1.2 "Alegreya Sans",sans-serif;text-shadow:0 1px 3px #000,0 0 8px #000;pointer-events:none;transition:opacity .32s}html body #judul.masuk .rnAI{opacity:0}` }); gaya._wU = gaya._tU = 1; document.head.append(gaya);
-const bAkun = E('button', { type: 'button', teks: 'Masuk' }), bSaran = E('button', { type: 'button', teks: 'Kirim saran' }), bKeluar = E('button', { type: 'button', teks: 'Keluar' }), baris = E('div', { class: 'rnM' }, bSaran, bAkun, bKeluar); bAkun.id = 'rnAkun'; bKeluar.hidden = true;
+const bAkun = E('button', { type: 'button', teks: 'Masuk' }), bSaran = E('button', { type: 'button', teks: 'Kirim saran' }), bKeluar = E('button', { type: 'button', teks: 'Keluar' }), bPasang = E('button', { type: 'button', teks: 'Pasang aplikasi' }), baris = E('div', { class: 'rnM' }, bPasang, bSaran, bAkun, bKeluar); bAkun.id = 'rnAkun'; bKeluar.hidden = true;
 for (const k of ['pointerdown', 'touchstart', 'click']) baris.addEventListener(k, e => e.stopPropagation(), { passive: true });
 // game meminta layar penuh pada tiap sentuhan; permintaan itu membuat jendela login diblokir, jadi ditahan selama tombol akun dipakai
 const tahanPenuh = v => { if (window.LPN_) { if (v && !LPN_.rn) { LPN_.rn = 1; LPN_.rh = LPN_.henti; LPN_.henti = 1; } else if (!v && LPN_.rn) { LPN_.rn = 0; LPN_.henti = LPN_.rh; } } };
 for (const k of ['pointerdown', 'focus']) bAkun.addEventListener(k, () => tahanPenuh(1)); for (const k of ['blur', 'pointerleave']) bAkun.addEventListener(k, () => setTimeout(() => { if (!sibukMasuk) tahanPenuh(0); }, 400));
 if (J) J.append(baris, E('div', { class: 'rnAI', teks: 'Dibuat menggunakan AI Claude' }));
-bSaran.addEventListener('click', () => jendelaSaran(versi));
+bSaran.addEventListener('click', () => jendelaSaran(versi)); tombolPasang(bPasang);
 // di dalam permainan: di sebelah tombol kecil menu Jeda
 { const g = document.querySelector('#jdP .grU'), c = g && g.querySelector('button'); if (g) { const b = E('button', { type: 'button', class: c ? c.className : '', teks: 'Kirim Saran' }); b.addEventListener('click', e => { e.stopPropagation(); jendelaSaran(versi); }); g.append(b); } }
 

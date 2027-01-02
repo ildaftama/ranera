@@ -5,6 +5,7 @@ const gaya = `
 .rnJ::backdrop{background:rgba(5,4,4,.68)}
 .rnJ h2{margin:0 0 6px;font:400 32px/1.05 "Pirata One",serif;color:#fffaf0}.rnJ p{margin:0 0 14px;max-width:none;color:#e2d6bd}.rnJ p.ps{margin:10px 0 0;color:#ffc2b0}.rnJ p.ps:empty{display:none}
 .rnJ .sn{padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}.rnJ .sn+.sn{border-top:1px solid #3a3027}.rnJ .sn p{margin:0}.rnJ .sn small{display:block;color:#b9ad97;font-size:15px}.rnJ .sn .bl{margin-top:10px;padding:10px 14px 12px;background:#1b3566}.rnJ .sn .bl p{color:#fffaf0}.rnJ .sn .bl small{color:#c3cedb}
+.rnJ .lk{margin:0 0 14px;padding-left:1.3em}.rnJ .lk li{padding:3px 0 3px 4px}.rnJ .lk li::marker{font-weight:700;color:#c3cedb}.rnJ p.ct{color:#c3b79f;font-size:16px}
 .rnJ .br{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px}
 .rnJ button{flex:1 1 auto;min-height:48px;padding:6px 16px;border:0;border-radius:0;background:none;color:#efe6d3;font:700 18px/1.15 "Alegreya Sans",system-ui,sans-serif;cursor:pointer;touch-action:manipulation;text-shadow:none;box-shadow:none}
 .rnJ button.ut{color:#fff;padding:6px 40px 8px 20px;background:var(--rn-merah) center/100% 100% no-repeat;text-shadow:0 1px 2px #28000499}

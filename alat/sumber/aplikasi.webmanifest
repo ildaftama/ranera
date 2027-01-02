@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "Ranera: Memory of the Blue Banner",
+  "short_name": "Ranera",
+  "description": "Game petualangan abad pertengahan. Kelola kebun, kenali warga kota Serena, dan tentukan jalanmu sendiri.",
+  "lang": "id",
+  "start_url": "/main/?app",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#15110e",
+  "theme_color": "#15110e",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/gambar/ikon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/gambar/ikon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/gambar/ikon-penuh-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

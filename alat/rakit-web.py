@@ -53,5 +53,6 @@ h.update(open(os.path.join(D,'segar.js'),'rb').read()); W=h.hexdigest()[:12]; op
 for q,a in [('index.html',''),('kredit.html',''),('privasi.html',''),('admin/index.html','../'),('main/index.html','../')]:
     q=os.path.join(S,q); t=open(q,encoding='utf-8').read(); g=open(os.path.join(D,'segar.js'),encoding='utf-8').read().replace('__V__',W).replace('__A__',a)
     t,c=re.subn(r'(<meta charset=[^>]+>)',lambda m:m[1]+'<script>'+g+'</script>',t,count=1,flags=re.I); assert c==1,q
+    if q.endswith(('situs/index.html','main/index.html')): t,c=re.subn(r'</title>',lambda m:'</title>\n'+open(os.path.join(D,'kepala.html'),encoding='utf-8').read().strip().replace('__A__',a),t,count=1); assert c==1,q  # manifest dan ikon aplikasi
     t=re.sub(r'(awan/(?:depan|admin|game)\.js)"',r'\1?v='+W+'"',t); open(q,'w',encoding='utf-8').write(t)
 print(len(F),'berkas,',round(sum(map(os.path.getsize,F))/1e6,1),'MB, terbesar',os.path.relpath(B,S),round(os.path.getsize(B)/1e6,1),'MB')
