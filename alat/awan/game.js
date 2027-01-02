@@ -99,13 +99,15 @@ function setor() {
   return setorP = (async () => { const u = await pemain(); let r = 0, k = s; if (uidSetor && uidSetor !== u.uid) k = 1; /* ganti akun di tengah jalan: sesinya dihitung juga di akun itu */ uidSetor = u.uid; const pt = main() ? potret() : null, hr = pt ? hariUtuh() : []; try { r = await catat(u, d, { sesi: k, versi, ...(main() ? keadaan() : {}) }, pt && { potret: pt, hari: hr }); if (hr.length) buangHari(hr.length); } catch (e) { if (e.code !== 'permission-denied') throw e; await catat(u, 0, { sesi: k, versi }); } sesi -= s; detik = Math.max(0, detik - r); localStorage.setItem(KD, Math.floor(detik)); })().catch(e => console.warn('lama main', e.code || e)).finally(() => { setorP = null; });
 }
 titip.setor = () => main() ? setor() : Promise.resolve();
-let sudahMulai = 0;
+let sudahMulai = 0, nSetor = 0; const JEDA_SETOR = [6e4, 12e4]; // setoran pertama cepat (menit ke-1 dan ke-3) supaya pemain baru tidak terlihat 0 menit, sesudahnya tiap 5 menit
+// tab yang ditutup membatalkan kiriman biasa; setoran terakhir diberi keepalive supaya tetap sampai (batas peramban 64 KB, jadi simpanan besar tidak ikut)
+{ const f = window.fetch; window.fetch = function (u, o) { return f.call(window, u, document.hidden && o && typeof o.body === 'string' && o.body.length < 3e4 && /documents:commit/.test(String(u && u.url || u)) ? { ...o, keepalive: true } : o); }; }
 setInterval(() => {
   const n = performance.now(), dt = Math.min(2, (n - lalu) / 1000); lalu = n; const m = main();
   if (m && !sudahMulai) { sudahMulai = 1; sesi = 1; setor(); } if (!m) return;
   if (document.hidden || Date.now() - sentuh > 3e5 || coba(() => !$('jdP').classList.contains('hid'), false)) return;
   detik += dt; detakHari(dt); if (Math.floor(detik) % 15 === 0) { localStorage.setItem(KD, Math.floor(detik)); simpanHari(); }
-  if (Date.now() - tSetor > 3e5) setor();
+  if (Date.now() - tSetor > (JEDA_SETOR[nSetor] || 3e5)) { nSetor++; setor(); }
 }, 1000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (sudahMulai) { localStorage.setItem(KD, Math.floor(detik)); simpanHari(); if (detik > 20) setor(); } if (akun && main()) unggah(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (sudahMulai) { localStorage.setItem(KD, Math.floor(detik)); simpanHari(); if (detik >= 5) setor(); } if (akun && main()) unggah(); });
 window.__ran = { mulaiSama, unggah, setor, get detik() { return detik; } };
