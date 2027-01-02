@@ -2,7 +2,7 @@
 // G, RSMK, SMPN, TAS, tmpSl, dan hudSl adalah milik game; semuanya dipakai dengan hati-hati supaya game tetap jalan kalau namanya berubah.
 import { siap, saatAkun, google, namaAkun, namaTamu, keluar, pemain, catat, titip, auth } from './dasar.js';
 import { samakan, naikkan, adaBeda, kosongkan, KUNCI, meta } from './simpanan.js';
-import { detakHari, simpanHari, hariUtuh, buangHari, potret } from './rinci.js';
+import { detakHari, simpanHari, hariUtuh, buangHari, tumbangUtuh, buangTumbang, tempatIni, potret } from './rinci.js';
 import { pilihIdentitas, punyaIdentitas } from './tamu.js';
 import { E, tanya, jendela, jendelaSaran } from './jendela.js';
 import { tombolPasang } from './pasang.js';
@@ -103,10 +103,10 @@ let diJudul = J && !J.classList.contains('hid');
 /* ---------- lama main: dihitung selama permainan berjalan di layar dan pemainnya masih menyentuh sesuatu ---------- */
 const KD = 'ranDetik'; let detik = Math.min(7200, +localStorage.getItem(KD) || 0), sesi = 0, sentuh = Date.now(), lalu = 0, tSetor = 0, setorP = null, uidSetor = '';
 for (const k of ['pointerdown', 'pointermove', 'keydown', 'touchstart']) addEventListener(k, () => { sentuh = Date.now(); }, { capture: true, passive: true });
-const keadaan = () => coba(() => SMPN.ragam === 'nyata' ? { hari: Math.max(0, TAS.dn.hr | 0) + 1, tempat: String(tmpSl()).slice(0, 44) + coba(() => { const p = tmpAku().map(Math.round); return p.every(v => Math.abs(v) < 5000) ? '@' + p.join(',') : ''; }, '') } : {}, {});
+const keadaan = () => coba(() => SMPN.ragam === 'nyata' ? { hari: Math.max(0, TAS.dn.hr | 0) + 1, tempat: tempatIni() } : {}, {});
 function setor() {
   if (setorP) return setorP; const s = sesi, d = Math.floor(detik); if (!s && d < 1) return Promise.resolve(); tSetor = Date.now();
-  return setorP = (async () => { const u = await pemain(); let r = 0, k = s; if (uidSetor && uidSetor !== u.uid) k = 1; /* ganti akun di tengah jalan: sesinya dihitung juga di akun itu */ uidSetor = u.uid; const pt = main() ? potret() : null, hr = pt ? hariUtuh() : []; try { r = await catat(u, d, { sesi: k, versi, ...(main() ? keadaan() : {}) }, pt && { potret: pt, hari: hr }); if (hr.length) buangHari(hr.length); } catch (e) { if (e.code !== 'permission-denied') throw e; await catat(u, 0, { sesi: k, versi }); } sesi -= s; detik = Math.max(0, detik - r); localStorage.setItem(KD, Math.floor(detik)); })().catch(e => console.warn('lama main', e.code || e)).finally(() => { setorP = null; });
+  return setorP = (async () => { const u = await pemain(); let r = 0, k = s; if (uidSetor && uidSetor !== u.uid) k = 1; /* ganti akun di tengah jalan: sesinya dihitung juga di akun itu */ uidSetor = u.uid; const pt = main() ? potret() : null, hr = pt ? hariUtuh() : [], tb = pt ? tumbangUtuh() : []; try { r = await catat(u, d, { sesi: k, versi, ...(main() ? keadaan() : {}) }, pt && { potret: pt, hari: hr, jatuh: tb }); if (hr.length) buangHari(hr.length); if (tb.length) buangTumbang(tb.length); } catch (e) { if (e.code !== 'permission-denied') throw e; await catat(u, 0, { sesi: k, versi }); } sesi -= s; detik = Math.max(0, detik - r); localStorage.setItem(KD, Math.floor(detik)); })().catch(e => console.warn('lama main', e.code || e)).finally(() => { setorP = null; });
 }
 titip.setor = () => main() ? setor() : Promise.resolve();
 let sudahMulai = 0, nSetor = 0; const JEDA_SETOR = [6e4, 12e4]; // setoran pertama cepat (menit ke-1 dan ke-3) supaya pemain baru tidak terlihat 0 menit, sesudahnya tiap 5 menit

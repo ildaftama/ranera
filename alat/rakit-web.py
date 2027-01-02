@@ -35,6 +35,24 @@ def ganti(a,b):
 ganti('https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.min.js','three.min.js')
 # posisi mendatar hanya disarankan (notif di awan/layar.js), jadi game tidak berhenti di sana
 ganti('potret = innerHeight > innerWidth * 1.05','potret = false')
+# asal koin yang lebih rinci untuk halaman admin (awan/rinci.js): sebutan ketiga di koin() tidak terlihat oleh pemain
+ganti('function koin(d, t) {','function koin(d, t, r) {'); ganti('catatKn(TAS.koin - k0, t);','catatKn(TAS.koin - k0, t, r);')
+for a,b in [
+    ("const dpt = [n + ' koin']; koin(n, 'Jarahan'","M.hidup ? 'Menggeledah orang pingsan' : 'Menjarah mayat'"),
+    ("if (d > 0 && lvD('serakah') > 2) koin(Math.ceil(d * .5), 'Copet dan rampok'","M.hidup ? 'Menggeledah orang pingsan' : 'Menjarah mayat'"),
+    ("koin(n * (TAS.pakai.jm === 'saku' ? 2 : 1), 'Jarahan'","M.hidup ? 'Menggeledah orang pingsan' : 'Menjarah mayat'"),
+    ("k = Math.round(rnd(60, 95)) + (p ? 60 : 0); tunda(900, () => { koin(k, 'Jarahan'","'Mengusir Grukk dari tambang'"),
+    ("const k = irnd_(140, 180); tunda(900, () => { koin(k, 'Jarahan'","'Mengalahkan Grukk'"),
+    ("const k = Math.floor(rnd(2, 7)), r = Math.random(); koin(k, 'Jarahan'","'Mengalahkan goblin'"),
+    ("if (k) { koin(k, 'Jarahan'","'Mengalahkan ' + ({ goblin: 'goblin', pemimpin: 'goblin', skeleton: 'kerangka', troll: 'troll', ingram: 'Ingram' }[kcMb(m)] || 'perampok')"),
+    ("koin(irnd_(45, 80), 'Jarahan'","'Mengalahkan cacing gurun'"),
+    ("3.6); koin(k, 'Jarahan'","'Bagian dari perampokan Halden'"),
+    ("'daging', 'wolK'].filter(b => BRG[b] && muatB(b))); koin(k, 'Jarahan'","'Menjarah rumah di Halden'"),
+    ("koin(n, 'Copet dan rampok'); xpD('licik', 5, 'copet', 60)","'Mencopet'"),
+    ("koin(n, 'Copet dan rampok'); xpD('kejam', 3, 'peras', 10)","'Memeras warga'"),
+    ("koin(n, 'Copet dan rampok'); bunyiK('koin', 1, .8); catatNt(`${n} koin jatuh","'Koin jatuh waktu berkelahi'"),
+    ("if (n && pl.hidup) { ubahD(m, -n); koin(n, 'Copet dan rampok'","'Merampok warga'")]:
+    i=a.rindex("'Jarahan'" if "'Jarahan'" in a else "'Copet dan rampok'"); i=a.index("'",i+1)+1; ganti(a,a[:i]+', '+b+a[i:])
 # tombol Uji Coba di menu judul hanya untuk pembuat game
 i=t.rindex('</body>'); t=t[:i]+'''<script>for(const b of document.querySelectorAll('#judul button'))if(b.innerText.trim()==='Uji Coba'||b.textContent.trim()==='Uji Coba')b.remove();</script>\n'''+t[i:]
 open(p,'w',encoding='utf-8').write(t)
