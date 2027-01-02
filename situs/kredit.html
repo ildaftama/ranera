@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><script>/* Versi terbaru tanpa memaksa. Hanya sesaat waktu halaman baru dibuka, sebelum disentuh, halaman yang ternyata salinan lama ditukar sendiri. Sesudah itu tidak pernah memuat ulang: cuma memberi tahu awan/baru.js, yang menampilkan notif.
-   Yang dibandingkan "b" di versi.json. "v" sengaja dibekukan untuk tab yang dibuka sebelum 2 Jan 2027 sore: kodenya memuat ulang sendiri kalau "v" berubah. 8698f813ff89 dan  diisi rakit-web.py */
+   Yang dibandingkan "b" di versi.json. "v" sengaja dibekukan untuk tab yang dibuka sebelum 2 Jan 2027 sore: kodenya memuat ulang sendiri kalau "v" berubah. af04736d8943 dan  diisi rakit-web.py */
 (() => {
   const V = 'ccaded97fcd4', A = '', K = 'ranSegar', S = window.__segar = { baru: '', umum: null, muat: async () => { try { await Promise.race([fetch(location.pathname, { cache: 'reload' }), new Promise(r => setTimeout(r, 8000))]); } catch (e) { } location.reload(); } };
   let t = 0, sentuh = 0; for (const k of ['pointerdown', 'touchstart', 'keydown', 'wheel']) addEventListener(k, () => { sentuh = 1; }, { capture: true, passive: true, once: true });
