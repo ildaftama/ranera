@@ -6,6 +6,7 @@ import { detakHari, simpanHari, hariUtuh, buangHari, potret } from './rinci.js';
 import { pilihIdentitas, punyaIdentitas } from './tamu.js';
 import { E, tanya, jendela, jendelaSaran } from './jendela.js';
 import { notifLayar } from './layar.js';
+import { notifBaru } from './baru.js';
 
 const versi = 't' + VERSI_GAME, $ = i => document.getElementById(i), coba = (f, d) => { try { return f(); } catch { return d; } };
 const main = () => coba(() => !!G.mulai, false), J = $('judul');
@@ -117,4 +118,8 @@ setInterval(() => {
   if (Date.now() - tSetor > (JEDA_SETOR[nSetor] || 3e5)) { nSetor++; setor(); }
 }, 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) return; if (sudahMulai) { localStorage.setItem(KD, Math.floor(detik)); simpanHari(); if (detik >= 5) setor(); } if (akun && main()) unggah(); });
+/* ---------- notif versi baru ----------
+   Memuat ulang mengembalikan permainan ke simpanan terakhir (buku catatan, api unggun, penginapan, atau simpan otomatis), jadi pemain diingatkan menyimpan. urusanOt() milik game: bukan 0 selama pertarungan, cutscene, obrolan, atau kejadian. */
+const tSimpan = () => Math.max(coba(() => JSON.parse(localStorage.getItem('kotaNyataR')).t, 0) || 0, coba(() => { const s = localStorage.getItem('kotaNyataO'); return JSON.parse(s.slice(0, s.indexOf('\n'))).t; }, 0) || 0);
+notifBaru({ main, simpanan: tSimpan, berisiko: () => main() || !!sudahMulai, tenang: () => !sibukMasuk && !menunggu && !samaP && !document.getElementById('muat') && (!main() || coba(() => !urusanOt(), true)), jeda: () => coba(() => bukaJd()), sebelum: () => Promise.all([unggah(), setor()]) });
 window.__ran = { mulaiSama, unggah, setor, get detik() { return detik; } };
