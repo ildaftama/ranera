@@ -8,13 +8,15 @@ const PINTU = { "Kedai Angsa Mabuk": [20, -6], "Bengkel Senjata": [21, 12], "Tok
 const LUAS = {
   'Kota Serena': [[2, 9], [-9, 0], [9, 2], [0, 22], [-24, 8], [24, 4], [1, 31], [33, 4], [-6, -8]], 'Kebun Erenhart': [[-26, 78], [-33, 82], [-18, 76], [-22, 86], [-38, 77], [-14, 84]],
   'Luar Gerbang Selatan': [[0, 54], [1, 64], [0, 76], [2, 90], [0, 103], [1, 114]], 'Selatan Serena': [[0, 124], [-14, 131], [18, 133], [0, 146], [28, 128], [-22, 150]], 'Timur Serena': [[58, 1], [70, 2], [84, 1], [90, -18], [104, 2], [122, 0]],
+  /* sesudah Halden: di game letaknya zona terpisah di luar kedua lembar, jadi digambar di ujung timur jalan */
+  ...Object.fromEntries(['Jalan Hutan', 'Celah Batu', 'Rawa Kelabu', 'Gerbang Tineira'].map(n => [n, [[694, 340], [702, 352], [708, 334], [698, 362], [710, 346]]])),
   Terowongan: [[100, -36]], Halden: [[664, 353], [652, 346], [676, 347], [660, 362]], 'Jalan Raya': [[52, 277], [170, 309], [230, 332], [340, 308], [400, 334], [466, 357], [568, 327]]
 };
 const acak = s => { let h = 7; for (const c of String(s)) h = h * 31 + c.charCodeAt(0) >>> 0; return h; };
 /* "Kota Serena@-12,5" berarti letak persis; tanpa itu hanya nama tempatnya */
 export const namaTempat = t => String(t || '').split('@')[0];
 export function letak(q) {
-  const [n, p] = String(q.tempat || '').split('@'), a = (p || '').split(',').map(Number), L = LUAS[n] || (PINTU[n] ? [PINTU[n]] : LUAS['Kota Serena']), [x, z] = a.length === 2 && a.every(Number.isFinite) ? a : L[acak(q.id) % L.length];
+  const [n, p] = String(q.tempat || '').split('@'), a = (p || '').split(',').map(Number), L = LUAS[n] || (PINTU[n] ? [PINTU[n]] : LUAS['Kota Serena']), ada = a.length === 2 && a.every(Number.isFinite) && !(a[0] < -100 || a[1] < -140), [x, z] = ada ? a : L[acak(q.id) % L.length];
   if (x > 153 || z > 193 || n === 'Halden' || n === 'Jalan Raya') { const u = Math.min(700, Math.max(-20, x)), v = Math.min(470, Math.max(160, z)), B = LBR.halden; return { l: 'halden', x: B.x + (u + 40) * J, y: B.y + (v - 140) * J }; }
   return { l: 'serena', x: (Math.max(-70, Math.min(148, x)) + 76) * S, y: (Math.max(-62, Math.min(188, z)) + 70) * S };
 }
