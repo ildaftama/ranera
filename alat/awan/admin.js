@@ -45,34 +45,36 @@ const coba = (f, nama) => f().catch(e => { console.warn(nama, e); $('galat').tex
 /* jumlah pemain dipakai tab Ringkasan dan Pemain, dihitung sekali sampai Muat ulang */
 let hP = null; const hitungPemain = () => hP = hP || getAggregate(query(P, where('sesi', '>', 0)), { n: count() }).then(a => { total = a.data().n; kaki(); return total; }, e => { hP = null; throw e; });
 let aR = null; // angka ringkasan, digambar ulang sesudah grafik selesai supaya ada pembandingnya
-const DK = 20, main20 = new Map(); let medan = null; // 20 pemain terakhir: dipakai peta dan daftar di sampingnya
+const DK = 40, main20 = new Map(); let medan = null, nKini = 0; // 40 pemain terakhir: dipakai peta dan daftar di sampingnya. nKini: semua yang sedang main, dihitung server (1 bacaan)
+const hitungKini = () => getAggregate(query(P, where('akhir', '>', new Date(Date.now() - KINI))), { n: count() }).then(a => { nKini = a.data().n; });
 const sedang = q => Date.now() - ms(q.akhir) < KINI, urut20 = () => [...main20.values()].sort((x, y) => ms(y.akhir) - ms(x.akhir)).slice(0, DK);
 async function ringkasan() {
-  const h = hariIni(), [N, j, H, hd_, hn, T] = await Promise.all([hitungPemain(), getAggregate(P, { d: sum('detik') }), getDocs(query(collection(db, 'harian'), where('tgl', '==', h), limit(1000))), getAggregate(P, { d: sum('hariD') }), getAggregate(P, { d: sum('hariN') }), getDocs(query(P, orderBy('akhir', 'desc'), limit(DK)))]);
+  const h = hariIni(), [, N, j, H, hd_, hn, T] = await Promise.all([hitungKini(), hitungPemain(), getAggregate(P, { d: sum('detik') }), getDocs(query(collection(db, 'harian'), where('tgl', '==', h), limit(1000))), getAggregate(P, { d: sum('hariD') }), getAggregate(P, { d: sum('hariN') }), getDocs(query(P, orderBy('akhir', 'desc'), limit(DK)))]);
   aR = { N, D: j.data().d, H: H.size, hd: H.docs.reduce((s, d) => s + d.data().detik, 0), hari: hn.data().d ? hd_.data().d / hn.data().d : 0 }; angka();
   main20.clear(); for (const d of T.docs) { const q = { id: d.id, ...d.data() }; if (q.sesi > 0) main20.set(q.id, q); } hidup(); await kabar();
 }
 function hidup() {
-  const L = urut20(), K = L.filter(sedang).length; KET.ringkasan = [E('i', { class: K ? 'ttk' : 'ttk mati' }), K ? `${n(K)} orang${K === DK ? ' lebih' : ''} sedang bermain sekarang.` : 'Belum ada yang bermain saat ini.']; if (tab === 'ringkasan') tulisKet();
+  const L = urut20(), K = Math.max(nKini, L.filter(sedang).length); KET.ringkasan = [E('i', { class: K ? 'ttk' : 'ttk mati' }), K ? `${n(K)} orang sedang bermain sekarang.` : 'Belum ada yang bermain saat ini.']; if (tab === 'ringkasan') tulisKet();
   const f = document.activeElement?.closest?.('#hidup [data-u]')?.dataset.u;
   $('hidup').replaceChildren(...L.length ? L.slice(0, 7).map(q => { const t = namaTempat(q.tempat), b = E('button', { type: 'button', 'data-u': q.id, onclick: () => bukaPemain(q) }, perisai(q), E('span', {}, E('b', { teks: nama(q) }), E('small', {}, ...(sedang(q) ? [E('i', { class: 'ttk' }), t || 'Sedang main'] : [`${lalu(ms(q.akhir))}${t ? ', ' + t : ''}`])))); for (const [e, v] of [['pointerenter', 1], ['focus', 1], ['pointerleave', 0], ['blur', 0]]) b.addEventListener(e, x => { if (x.pointerType !== 'touch') medan?.tunjuk(q.id, v); }); return E('li', {}, b); }) : [E('li', { class: 'ksg', teks: 'Belum ada yang bermain.' })]);
   if (f) document.querySelector(`#hidup [data-u="${CSS.escape(f)}"]`)?.focus();
   if (!L.length) return; medan = medan || buatMedan($('peta'), { pilih: bukaPemain, sorot: (u, v) => document.querySelector(`#hidup [data-u="${CSS.escape(u)}"]`)?.classList.toggle('pl', !!v) });
   medan.isi(L.map(q => ({ q, kini: sedang(q), nama: nama(q), perisai: () => perisai(q) })));
 }
-/* selama tab Ringkasan terbuka, yang dibaca hanya pemain yang berubah sejak bacaan terakhir (paling sedikit 1 bacaan per 45 detik) */
+/* selama tab Ringkasan terbuka, yang dibaca hanya pemain yang berubah sejak bacaan terakhir (paling sedikit 2 bacaan per menit) */
 let jalanP = 0; async function pantau() {
   if (document.hidden || jalanP || tab !== 'ringkasan' || !punyaAkses || !main20.size) return; jalanP = 1;
-  try { const Q = await getDocs(query(P, where('akhir', '>', new Date(ms(urut20()[0].akhir) + 1)), orderBy('akhir', 'desc'), limit(DK))), U = []; for (const d of Q.docs) { const q = { id: d.id, ...d.data() }; if (q.sesi > 0) { main20.set(q.id, q); U.push(q.id); } } hidup(); if (U.length) { for (const u of U) rP.delete(u); await bacaRincian(U, 1); await gambarKabar(); } } catch (e) { console.warn('pantau', e.code || e); } finally { jalanP = 0; }
+  try { const [Q] = await Promise.all([getDocs(query(P, where('akhir', '>', new Date(ms(urut20()[0].akhir) + 1)), orderBy('akhir', 'desc'), limit(DK))), hitungKini()]), U = []; for (const d of Q.docs) { const q = { id: d.id, ...d.data() }; if (q.sesi > 0) { main20.set(q.id, q); U.push(q.id); } } hidup(); if (U.length) { U.length = Math.min(U.length, 8); for (const u of U) rP.delete(u); await bacaRincian(U, 1); await gambarKabar(); } } catch (e) { console.warn('pantau', e.code || e); } finally { jalanP = 0; }
 }
-setInterval(pantau, 45e3); document.addEventListener('visibilitychange', pantau);
-/* kabar terbaru: quest yang baru selesai dan pemain baru, dari 12 rincian terakhir */
-async function kabar() { if (!rB) { const Q = await getDocs(query(collection(db, 'rincian'), orderBy('waktu', 'desc'), limit(12))); for (const d of Q.docs) rP.set(d.id, rapikan(d.data().isi)); } else for (const r of await rB) rP.set(r.uid, r); await gambarKabar(); }
+setInterval(pantau, 6e4); document.addEventListener('visibilitychange', pantau);
+/* kabar terbaru: quest yang baru selesai dan pemain baru, dari 30 rincian terakhir */
+async function kabar() { if (!rB) { const Q = await getDocs(query(collection(db, 'rincian'), orderBy('waktu', 'desc'), limit(30))); for (const d of Q.docs) rP.set(d.id, rapikan(d.data().isi)); } else for (const r of await rB) rP.set(r.uid, r); await gambarKabar(); }
 async function gambarKabar() {
   const B = []; for (const [u, r] of rP) if (r && r.s) for (const x of r.s) if (x[7]) { const bb = /^b\d+$/.test(x[0]), j = bb ? r.bab[+x[0].slice(1)] : [...r.q, ...r.l, ...r.m.flatMap(m => m.q)].find(q => q[0] === x[0])?.[1]; if (j) B.push({ u, t: x[7] * 6e4, j, d: x[3], m: x[4], utuh: x[6] }); }
-  for (const q of main20.values()) if (Date.now() - ms(q.pertama) < 3 * 864e5) B.push({ u: q.id, t: ms(q.pertama) }); B.sort((a, b) => b.t - a.t); B.length = Math.min(B.length, 4);
+  /* pemain baru dijadikan satu kabar, supaya waktu ramai kabar quest tidak terdesak */
+  const Br = [...main20.values()].filter(q => Date.now() - ms(q.pertama) < 864e5).sort((a, b) => ms(b.pertama) - ms(a.pertama)).slice(0, 3); B.sort((a, b) => b.t - a.t); B.length = Math.min(B.length, Br.length ? 3 : 4); if (Br.length) { B.push({ u: Br[0].id, t: ms(Br[0].pertama), br: Br.map(nama) }); B.sort((a, b) => b.t - a.t); }
   for (const q of main20.values()) { namaQ.set(q.id, nama(q)); if (q.email) gQ.add(q.id); } await bacaNama(B.map(b => b.u));
-  $('kabar').replaceChildren(...B.length ? B.map(b => E('li', {}, perisai({ id: b.u, nama: namaQ.get(b.u), email: gQ.has(b.u) }), E('div', {}, E('p', {}, E('b', { teks: namaQ.get(b.u) }), b.j ? ' menyelesaikan ' : ' mulai bermain', ...(b.j ? [E('b', { teks: b.j })] : [])), E('small', { teks: [lalu(b.t), b.j && b.d >= 0 && b.utuh ? `dalam ${lama(b.d)}` : '', b.m ? `mati ${n(b.m)} kali` : ''].filter(Boolean).join(', ') })))) : [E('li', { class: 'ksg', teks: 'Belum ada kabar.' })]);
+  $('kabar').replaceChildren(...B.length ? B.map(b => E('li', {}, perisai({ id: b.u, nama: namaQ.get(b.u), email: gQ.has(b.u) }), E('div', {}, E('p', {}, ...(b.br || [namaQ.get(b.u)]).flatMap((v, i, A) => [i ? i === A.length - 1 ? A.length > 2 ? ', dan ' : ' dan ' : ', ' : '', E('b', { teks: v })]), b.j ? ' menyelesaikan ' : ' mulai bermain', ...(b.j ? [E('b', { teks: b.j })] : [])), E('small', { teks: [lalu(b.t), b.j && b.d >= 0 && b.utuh ? `dalam ${lama(b.d)}` : '', b.m ? `mati ${n(b.m)} kali` : ''].filter(Boolean).join(', ') })))) : [E('li', { class: 'ksg', teks: 'Belum ada kabar.' })]);
 }
 function angka() {
   if (!aR) return; const a = aR, j = dG ? dG.slice(23).reduce((s, v) => s + v, 0) / 7 : 0, beda = (v, l) => v === l ? ['sama dengan kemarin'] : [E('b', { class: v > l ? 'naik' : 'turun', teks: `${v > l ? 'naik' : 'turun'} ${n(Math.abs(v - l))}` }), ' dari kemarin'];
@@ -80,9 +82,11 @@ function angka() {
   $('angka').replaceChildren(...isi.map(([t, v, k]) => E('div', {}, E('dt', { teks: t }), E('dd', { class: 'v', teks: v }), E('dd', { class: 'k' }, ...k))));
   $('hr1').firstElementChild.textContent = `${n(a.H)} pemain hari ini`; $('hrK').replaceChildren(...(dG ? [...beda(a.H, dG[28]), `. Seminggu ini rata-rata ${j.toLocaleString('id-ID', { maximumFractionDigits: 1 })} per hari.`] : []));
 }
-let dG = null, lG = 0, hG = 30; // isi grafik diingat: ukuran layar berubah cukup digambar ulang, tanpa membaca lagi
+let dG = null, lG = 0, hG = 0; // isi grafik diingat: ukuran layar berubah cukup digambar ulang, tanpa membaca lagi
 async function grafik(ulang) {
   if (ulang && !dG || !$('grafik').clientWidth && dG) return; const T = Array.from({ length: 30 }, (_, i) => Date.now() - (29 - i) * 864e5); if (!ulang) { dG = (await Promise.all(T.map(t => getAggregate(query(collection(db, 'harian'), where('tgl', '==', hariIni(t))), { n: count() })))).map(a => a.data().n); angka(); }
+  /* rentang awalnya mengikuti umur datanya: web yang baru beberapa hari tidak perlu 30 hari yang kosong */
+  if (!hG) { const a = dG.findIndex(v => v); hG = a < 0 || a > 22 ? 7 : a > 15 ? 14 : 30; for (const x of document.querySelectorAll('#rtg button')) x.setAttribute('aria-pressed', String(+x.dataset.h === hG)); }
   const V = dG.slice(-hG), TT = T.slice(-hG), nm = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }), B = $('grafik'), W = Math.max(280, lG = B.clientWidth), H = 300, L = 34, bw = 28, Hh = H - bw;
   const mx = Math.max(...V, 1), lk = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 1e4].find(s => mx / s <= 4) || mx, atas = Math.ceil(mx / lk) * lk, y = v => Hh - v / atas * (Hh - 14), s = (W - L) / hG, S = (t, a, ...k) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const i in a) e.setAttribute(i, a[i]); e.append(...k); return e; };
   const g = S('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': `Jumlah pemain tiap hari, ${hG} hari terakhir` });
@@ -310,7 +314,7 @@ function tabelQuest(D, mx) {
 }
 /* cerita utama sebagai deretan panji yang digantung: makin panjang panji birunya, makin banyak pemain yang menyelesaikan bab itu */
 function jalur(A) {
-  const mx = Math.max(1, ...A.map(q => q.orang + q.jalan)) * 1.12, i_ = (k, v, i, ...x) => { const e = E('i', { class: k }, ...x); e.style.setProperty('--p', v / mx); e.style.setProperty('--i', i); return e; };
+  const mx = Math.max(1, ...A.map(q => q.orang + q.jalan)) * 1.22, i_ = (k, v, i, ...x) => { const e = E('i', { class: k }, ...x); e.style.setProperty('--p', v / mx); e.style.setProperty('--i', i); return e; };
   const o = E('ol', {}, ...A.map((q, i) => { const t = E('span', { class: 'jln2', teks: [q.orang && q.orang / mx < .17 ? `${n(q.orang)} selesai` : '', q.jalan ? `${n(q.jalan)} di sini` : ''].filter(Boolean).join('\n') || (q.orang ? '' : 'Belum ada') }); t.style.setProperty('--p', (q.orang + q.jalan) / mx); t.style.setProperty('--mn', q.orang + q.jalan ? '30px' : '0px');
     return E('li', {}, E('button', { type: 'button', 'data-q': q.id, 'aria-label': `${q.j}: ${n(q.orang)} pemain selesai, ${n(q.jalan)} masih berjalan`, onclick: () => laci(null, q.j, `Selesai ${n(q.S.length)} kali oleh ${n(q.orang)} pemain.`, w => isiQuest(q, w)) }, E('span', { class: 'nmB', teks: q.j.replace(/^\d+\. /, '') }), E('span', { class: 'gtg' }, ...(q.jalan ? [i_('smp', q.orang + q.jalan, i)] : []), ...(q.orang ? [i_('jdi', q.orang, i, ...(q.orang / mx < .17 ? [] : [n(q.orang)]))] : []), t), E('small', { class: 'kk', teks: q.rata < 0 ? '' : `rata-rata ${lama(q.rata)}${q.t ? `, mati ${n(q.t)} kali` : ''}` }))); }));
   o.style.setProperty('--n', A.length); return E('div', { class: 'jalur' }, o);
