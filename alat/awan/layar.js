@@ -35,3 +35,13 @@ export function bisaDigeser(n, tutup) { // digeser ke samping atau ke atas lebih
   n.addEventListener('pointerup', usai); n.addEventListener('pointercancel', usai);
   n.addEventListener('click', e => { if (lewat) { lewat = 0; e.preventDefault(); e.stopImmediatePropagation(); } }, true); // geseran yang berakhir di tombol bukan tekanan
 }
+/* baris "Layar penuh" di Pengaturan, bagian Gambar (menu awal dan Jeda). data-s dibaca susunAturan() milik game */
+export function aturLayar() {
+  const A = document.getElementById('aturP'); if (!A || !minta) return; // iPhone: tidak ada layar penuh di peramban
+  const keluar = document.exitFullscreen || document.webkitExitFullscreen, nyala = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+  const b = E('button', { type: 'button' }), d = E('div', {}, E('span', { teks: 'Layar penuh' }), b); d.dataset.s = 'gambar';
+  const tulis = () => { b.textContent = nyala() ? 'Nyala' : 'Mati'; b.classList.toggle('on', nyala()); b.setAttribute('aria-pressed', nyala()); };
+  b.addEventListener('click', () => { try { Promise.resolve(nyala() ? keluar.call(document) : minta.call(el, { navigationUI: 'hide' })).then(() => { if (nyala()) try { screen.orientation.lock('landscape').catch(() => { }); } catch { } }).catch(() => { }); } catch { } });
+  for (const k of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(k, tulis); tulis();
+  A.querySelector('h3').after(d); // paling atas di bagiannya, supaya terlihat di HP tanpa digulir
+}

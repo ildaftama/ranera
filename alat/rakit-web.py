@@ -20,6 +20,10 @@ with zipfile.ZipFile(Z) as z:
         p=os.path.join(M,t); os.makedirs(os.path.dirname(p),exist_ok=True); open(p,'wb').write(z.read(n))
 # zip game tidak memuat semua rekaman cutscene; yang kurang diambil dari suara/ di sebelah berkas ini. Adegan 4.x milik quest yang sudah dicabut
 import json; J=json.load(open(os.path.join(M,'suara','suara.json'),encoding='utf-8'))
+# suara/tambahan.json: kalimat, letak rekaman, dan efek yang belum ada di suara.json milik zip; kalau zip sudah memuat adegannya, yang dari zip yang dipakai
+X=json.load(open(os.path.join(D,'suara','tambahan.json'),encoding='utf-8')); ada={k[0] for k in J['kalimat']}
+J['kalimat']+=[k for k in X['kalimat'] if k[0] not in ada]; J['musik']+=[n for n in X['musik'] if n not in J['musik']]
+json.dump(J,open(os.path.join(M,'suara','suara.json'),'w',encoding='utf-8'),ensure_ascii=False,separators=(',',':'))
 for n in sorted({'v-'+k[0] for k in J['kalimat'] if not k[0].startswith('4.')}|set(J['musik'])):
     q=os.path.join(M,'suara',n+'.mp3'); a=os.path.join(D,'suara',n+'.mp3')
     if not os.path.exists(q): shutil.copy(a,q) if os.path.exists(a) else sys.exit('Rekaman suara tidak ditemukan: '+n)

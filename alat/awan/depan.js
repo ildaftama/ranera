@@ -34,3 +34,8 @@ try {
   const O = localStorage.getItem('kotaNyataO'), q = [O && JSON.parse(O.slice(0, O.indexOf('\n'))), JSON.parse(localStorage.getItem('kotaNyataR') || 'null')].filter(q => q && q.i).sort((a, b) => b.t - a.t)[0];
   if (q) for (const a of document.querySelectorAll('.mulai')) a.textContent = `Lanjutkan hari ke-${(q.i.hr | 0) + 1}`;
 } catch { }
+// game diunduh lebih dulu selagi halaman ini dibaca, jadi waktu tombol main ditekan tinggal dibuka dari cache (GitHub Pages mengizinkan 10 menit). Tidak dilakukan di mode hemat data atau jaringan 2G
+{
+  const j = navigator.connection, hemat = j && (j.saveData || /2g/.test(j.effectiveType)), ambil = async () => { for (const u of ['main/', 'main/three.min.js']) try { await (await fetch(u, { priority: 'low' })).arrayBuffer(); } catch { return; } };
+  const mulai = () => setTimeout(() => { if (!document.hidden) ambil(); }, 800); if (!hemat) document.readyState === 'complete' ? mulai() : addEventListener('load', mulai, { once: true });
+}
