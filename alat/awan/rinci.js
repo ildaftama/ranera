@@ -4,14 +4,19 @@ const coba = (f, d) => { try { const v = f(); return v === undefined ? d : v; } 
 const nyata = () => coba(() => SMPN.ragam === 'nyata', false);
 
 /* ---------- lama nyata satu hari di game ----------
-   H: hari yang sedang berjalan { h, d detik, u 1 = diikuti sejak hari itu mulai, m penghitung waktu main di simpanan }. Hanya hari yang utuh yang dicatat; hari yang terputus karena memuat simpanan lain tidak ikut rata-rata. */
+   H: hari yang sedang berjalan { h, d detik, u 1 = diikuti sejak hari itu mulai, m penghitung waktu main di simpanan, s kejadian }. Hanya hari yang utuh yang dicatat; hari yang terputus karena memuat simpanan lain tidak ikut rata-rata.
+   Yang dikirim: [hari, detik, koin, kejadian], atau untuk hari yang dilompati game [hari pertama, 0, koin, sebab, hari terakhir]. Kejadian dan sebab: k dikurung, p dipasung, t tewas, u diusir dari kota */
 const KH = 'ranHari', simpan = () => { try { localStorage.setItem(KH, JSON.stringify({ H, S })); } catch { } };
-const awal = coba(() => JSON.parse(localStorage.getItem(KH)), null) || {}; let H = awal.H || null, S = Array.isArray(awal.S) ? awal.S.slice(-60) : [], baru = 1, koinL = 0;
+const awal = coba(() => JSON.parse(localStorage.getItem(KH)), null) || {}; let H = awal.H || null, S = Array.isArray(awal.S) ? awal.S.slice(-60) : [], baru = 1, koinL = 0, sebab = '';
+const kini = () => coba(() => HK.vonis ? HK.vonis.pasung ? 'p' : 'k' : document.body.classList.contains('mati') ? 't' : SRN().us ? 'u' : '', '');
+// hukuman bisa dilewati dalam kurang dari satu detik, jadi awalnya ditangkap dari kelas di body
+new MutationObserver(() => { const c = document.body.classList; if (nyata() && (c.contains('vonis') || c.contains('mati'))) tandai(kini()); }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+function tandai(k) { if (!k) return; sebab = k; if (H && !(H.s || '').includes(k)) H.s = (H.s || '') + k; }
 export function detakHari(dt) {
   if (!nyata()) return; const h = coba(() => TAS.dn.hr | 0, -1), m = coba(() => +QS().mn || 0, 0); if (h < 0) return;
   if (baru) { baru = 0; if (!H || H.h !== h || Math.abs(m - H.m) > 900) H = { h, d: 0, u: h === 0 && m < 120 ? 1 : 0, m }; }
-  else if (h !== H.h || m < H.m - 1 || m > H.m + 60) { const u = h > H.h && m >= H.m - 1 && m <= H.m + 60; /* hari berganti dengan sendirinya, bukan karena memuat simpanan */ if (u && H.u && H.d >= 5) S.push([H.h + 1, Math.round(H.d), koinL]); H = { h, d: 0, u: u || h === 0 && m < 120 ? 1 : 0, m }; simpan(); }
-  H.m = m; H.d += dt; koinL = coba(() => bul(TAS.koin), 0);
+  else if (h !== H.h || m < H.m - 1 || m > H.m + 60) { const u = h > H.h && m >= H.m - 1 && m <= H.m + 60; /* hari berganti dengan sendirinya, bukan karena memuat simpanan */ if (u && H.u) { const utuh = H.d >= 5, a = H.h + (utuh ? 2 : 1), x = S[S.length - 1]; if (utuh) S.push([H.h + 1, Math.round(H.d), koinL, H.s || '']); if (h >= a) { if (!utuh && x && x[4] === a - 1 && x[3] === sebab) x[4] = h; else S.push([a, 0, koinL, sebab, h]); } } sebab = ''; H = { h, d: 0, u: u || h === 0 && m < 120 ? 1 : 0, m }; simpan(); }
+  tandai(kini()); H.m = m; H.d += dt; koinL = coba(() => bul(TAS.koin), 0);
 }
 export const simpanHari = simpan, hariUtuh = () => S.slice(), buangHari = n => { S.splice(0, n); simpan(); };
 

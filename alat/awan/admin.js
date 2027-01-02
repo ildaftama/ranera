@@ -131,7 +131,7 @@ const legenda = (...x) => E('p', { class: 'lg' }, ...x.map(([k, t]) => E('span',
 /* rincian dikirim dari perangkat pemain, jadi bentuknya diperiksa dan hanya ditulis sebagai teks */
 function rapikan(isi) {
   let r; try { r = JSON.parse(isi); } catch { } if (!r || typeof r !== 'object') return null; const b = r.b && typeof r.b === 'object' ? r.b : {}, k = r.k && typeof r.k === 'object' ? r.k : {}, L = Array.isArray(b.L) ? b.L.slice(0, 30).map(String) : [];
-  return { q: larik(r.q).map(x => [String(x[0]), String(x[1]), ang(x[2]), ang(x[3]), ang(x[4])]), l: larik(r.l).map(x => [String(x[0]), String(x[1])]), bab: L, n: Math.min(ang(b.n), L.length), bh: ang(b.h), ada: ang(k.ada), peti: ang(k.peti), L: larik(k.L).map(a => [String(a[0]), ang(a[1]), ang(a[2])]), h: larik(r.h).map(h => [ang(h[0]), ang(h[1]), ang(h[2])]) };
+  return { q: larik(r.q).map(x => [String(x[0]), String(x[1]), ang(x[2]), ang(x[3]), ang(x[4])]), l: larik(r.l).map(x => [String(x[0]), String(x[1])]), bab: L, n: Math.min(ang(b.n), L.length), bh: ang(b.h), ada: ang(k.ada), peti: ang(k.peti), L: larik(k.L).map(a => [String(a[0]), ang(a[1]), ang(a[2])]), h: larik(r.h).map(h => [ang(h[0]), ang(h[1]), ang(h[2]), String(h[3] ?? '').slice(0, 4), ang(h[4])]) };
 }
 /* daftar koin masuk (i 1) atau keluar (i 2): yang terbesar, sisanya dijumlah */
 const puncak = (L, i, maks) => { const A = L.filter(a => a[i] > 0).sort((x, y) => y[i] - x[i]), s = A.slice(maks).reduce((t, a) => t + a[i], 0); return [...A.slice(0, maks).map(a => [a[0], a[i], n(a[i])]), ...(s ? [['Lainnya', s, n(s)]] : [])]; };
@@ -145,7 +145,7 @@ async function perkembangan() {
   const Q = new Map(); for (const r of R) { const lihat = new Set(); for (const [id, j, f] of [...r.q, ...r.l.map(x => [...x, 2])]) { if (lihat.has(id)) continue; lihat.add(id); const q = Q.get(id) || Q.set(id, [j, 0, 0, 0]).get(id); if (f === 2) q[1]++; else if (f === 1) q[3]++; } }
   const QL = [...Q.values()].sort((a, b) => b[1] - a[1] || b[3] - a[3]).slice(0, 12).map(q => [q[0], q[1], n(q[1]), q[3]]);
   const K = new Map(); for (const r of R) for (const [t, m, k] of r.L) { const a = K.get(t) || K.set(t, [t, 0, 0]).get(t); a[1] += m; a[2] += k; }
-  const H = R.flatMap(r => r.h.map(h => h[1] / 60)), bts = [[0, 10, 'Di bawah 10 menit'], [10, 20, '10 sampai 20 menit'], [20, 30, '20 sampai 30 menit'], [30, 45, '30 sampai 45 menit'], [45, 60, '45 sampai 60 menit'], [60, 1e9, 'Lebih dari 1 jam']];
+  const H = R.flatMap(r => r.h.filter(h => !h[4]).map(h => h[1] / 60)), bts = [[0, 10, 'Di bawah 10 menit'], [10, 20, '10 sampai 20 menit'], [20, 30, '20 sampai 30 menit'], [30, 45, '30 sampai 45 menit'], [45, 60, '45 sampai 60 menit'], [60, 1e9, 'Lebih dari 1 jam']];
   w.replaceChildren(E('div', { class: 'rcI' },
     bab('Quest', E('p', { class: 'ket', teks: 'Berapa pemain yang menyelesaikannya.' }), legenda(['', 'Selesai'], ['jln', 'Sedang berjalan']), sub('Cerita utama'), batang(B, '', R.length), sub('Quest warga'), QL.length ? batang(QL, '', R.length) : kosong('Belum ada yang dimulai.')),
     bab('Koin', E('p', { class: 'ket', teks: `Jumlah dari ${n(R.length)} pemain. Rata-rata di dompet ${n(Math.round(R.reduce((s, r) => s + r.ada, 0) / R.length))} koin.` }), ...grafikKoin([...K.values()], 7)),
@@ -153,11 +153,13 @@ async function perkembangan() {
 }
 
 /* ---------- rincian satu pemain ---------- */
-/* H hanya berisi hari yang dimainkan penuh. Nomor yang mundur berarti pemain mulai dari awal atau memuat simpanan lama; nomor yang melompat berarti harinya lewat begitu saja (dikurung, pingsan, menunggu), jadi ditulis sebagai satu baris */
+/* H hanya berisi hari yang dimainkan penuh. Nomor yang mundur berarti pemain mulai dari awal atau memuat simpanan lama; hari yang dilompati game punya h[4] (hari terakhirnya) dan sebabnya di h[3]; nomor yang melompat tanpa itu berarti tidak tercatat */
+const KJDN = { k: 'dikurung di penjara', p: 'dipasung', t: 'tewas', u: 'diusir dari kota' }, kjdn = s => [...s].map(c => KJDN[c]).filter(Boolean).join(', '), besar = s => s && s[0].toUpperCase() + s.slice(1);
 export function susunHari(H, kini, i, teks) {
-  let k = 0; H.forEach((h, j) => { if (j && h[0] <= H[j - 1][0]) k = j; }); if (H.length && kini && kini <= H[H.length - 1][0]) k = H.length;
-  const baris = A => A.flatMap((h, j) => [...(j && h[0] > A[j - 1][0] + 1 ? [lompat(A[j - 1][0] + 1, h[0] - 1)] : []), [`Hari ${n(h[0])}`, h[i], teks(h[i])]]), lompat = (a, b) => [a === b ? `Hari ${n(a)}` : `Hari ${n(a)} sampai ${n(b)}`, 0, 'Terlewati'];
-  const B = baris(H.slice(k)), z = k < H.length ? H[H.length - 1][0] : 0; if (z && kini > z + 1) B.push(lompat(z + 1, kini - 1)); if (kini) B.push([`Hari ${n(kini)}`, 0, 'Sedang berjalan']);
+  const ujung = h => h[4] || h[0], nm = (a, b) => a === b ? `Hari ${n(a)}` : `Hari ${n(a)} sampai ${n(b)}`, kosongH = (a, b) => [nm(a, b), 0, 'Tidak tercatat'];
+  let k = 0; H.forEach((h, j) => { if (j && h[0] <= ujung(H[j - 1])) k = j; }); if (H.length && kini && kini <= ujung(H[H.length - 1])) k = H.length;
+  const baris = A => A.flatMap((h, j) => [...(j && h[0] > ujung(A[j - 1]) + 1 ? [kosongH(ujung(A[j - 1]) + 1, h[0] - 1)] : []), h[4] ? [nm(h[0], h[4]), 0, besar(kjdn(h[3])) || 'Dilewati'] : [nm(h[0], h[0]), h[i], teks(h[i]) + (h[3] && kjdn(h[3]) ? ', ' + kjdn(h[3]) : '')]]);
+  const B = baris(H.slice(k)), z = k < H.length ? ujung(H[H.length - 1]) : 0; if (z && kini > z + 1) B.push(kosongH(z + 1, kini - 1)); if (kini) B.push([nm(kini, kini), 0, 'Sedang berjalan']);
   return [['Permainan sebelumnya', baris(H.slice(0, k))], ['Permainan sekarang', B]].filter(x => x[1].length);
 }
 async function isiRincian(q, w) {
@@ -170,7 +172,7 @@ async function isiRincian(q, w) {
     sub('Quest warga'), r.q.length || r.l.length ? daf(...r.q.map(x => butir(x[1], x[2] === 2 ? x[4] ? `Selesai, hari ${n(x[3])} sampai ${n(x[4])}` : 'Selesai' : x[2] === 3 ? 'Terputus sebelum selesai' : `Berjalan sejak hari ${n(x[3])}`, x[2] === 2)), ...r.l.map(x => butir(x[1], 'Selesai di permainan sebelumnya', 1))) : kosong('Belum ada yang dimulai.'));
   const harian = (i, t) => { const mx = Math.max(1, ...H.map(h => h[i])); return susunHari(H, q.hari, i, t).flatMap(([j, B]) => [E('p', { class: 'ket', teks: j }), batang(B, '', mx)]); };
   const koin = bab('Koin', E('p', { class: 'ket', teks: `${n(r.ada)} di dompet, ${n(r.peti)} di peti gudang.` }), ...grafikKoin(r.L, 6), ...(H.length ? [sub('Isi dompet di akhir hari'), ...harian(2, n)] : []));
-  const waktu = bab('Waktu nyata per hari di game', H.length ? E('p', { class: 'ket', teks: `Rata-rata ${perHari(q)} dari ${n(q.hariN)} hari yang dimainkan penuh. Hari yang terlewati, misalnya karena dikurung, tidak dihitung.` }) : kosong('Belum ada satu hari penuh.'), ...(H.length ? [...harian(1, lama)] : []));
+  const waktu = bab('Waktu nyata per hari di game', H.length ? E('p', { class: 'ket', teks: `Rata-rata ${perHari(q)} dari ${n(q.hariN)} hari yang dimainkan penuh. Hari yang dilewati game, misalnya karena dikurung, tidak dihitung.` }) : kosong('Belum ada satu hari penuh.'), ...(H.length ? [...harian(1, lama)] : []));
   w.replaceChildren(info, E('div', { class: 'rcI' }, quest, koin, waktu));
 }
 const muat = (m = 0) => coba(async () => { await pemain(m); if (KC()) await cari(); }, 'pemain');

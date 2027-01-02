@@ -55,7 +55,7 @@ export async function catat(u, detik, x, r) {
   const { sesi = 0, ...l } = x; let a = await terakhir(u), R = null;
   if (!a) { await setDoc(acuan(u), baru(u, { sesi, ...l })); ada[u.uid] = Date.now(); a = 0; }
   const d = a ? Math.max(0, Math.min(660, Math.floor(detik), Math.floor((Date.now() - a) / 1000) + 10)) : 0;
-  if (r) { R = gabung(await rinciL(u), r.potret, r.hari); Object.assign(l, ringkas(R), { hariN: increment(r.hari.length), hariD: increment(r.hari.reduce((s, h) => s + h[1], 0)) }); }
+  if (r) { R = gabung(await rinciL(u), r.potret, r.hari); Object.assign(l, ringkas(R), { hariN: increment(r.hari.filter(h => !h[4]).length), hariD: increment(r.hari.reduce((s, h) => s + h[1], 0)) }); }
   const w = writeBatch(db); if (a || R) w.update(acuan(u), { ...identitas(u), ...l, alat, akhir: serverTimestamp(), sesi: increment(a ? sesi : 0), detik: increment(d) });
   if (R) w.set(acuanR(u), { isi: JSON.stringify(R), waktu: serverTimestamp() });
   const tgl = hariIni(); w.set(doc(db, 'harian', tgl + '_' + u.uid), { tgl, uid: u.uid, detik: increment(d), waktu: serverTimestamp() }, { merge: true });
