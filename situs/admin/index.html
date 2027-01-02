@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="id"><head><meta charset="utf-8"><script>/* Versi terbaru tanpa memaksa. Hanya sesaat waktu halaman baru dibuka, sebelum disentuh, halaman yang ternyata salinan lama ditukar sendiri. Sesudah itu tidak pernah memuat ulang: cuma memberi tahu awan/baru.js, yang menampilkan notif.
-   Yang dibandingkan "b" di versi.json. "v" sengaja dibekukan untuk tab yang dibuka sebelum 2 Jan 2027 sore: kodenya memuat ulang sendiri kalau "v" berubah. ccaded97fcd4 dan ../ diisi rakit-web.py */
+   Yang dibandingkan "b" di versi.json. "v" sengaja dibekukan untuk tab yang dibuka sebelum 2 Jan 2027 sore: kodenya memuat ulang sendiri kalau "v" berubah. bf1e7b050488 dan ../ diisi rakit-web.py */
 (() => {
   const V = 'ccaded97fcd4', A = '../', K = 'ranSegar', S = window.__segar = { baru: '', umum: null, muat: async () => { try { await Promise.race([fetch(location.pathname, { cache: 'reload' }), new Promise(r => setTimeout(r, 8000))]); } catch (e) { } location.reload(); } };
   let t = 0, sentuh = 0; for (const k of ['pointerdown', 'touchstart', 'keydown', 'wheel']) addEventListener(k, () => { sentuh = 1; }, { capture: true, passive: true, once: true });
@@ -62,6 +62,7 @@ h3{margin:0 0 6px;font:400 26px/1.1 "Pirata One",serif}h4{margin:14px 0 2px;font
 .lg{display:flex;gap:18px;color:var(--redup);margin-top:6px}.lg i{display:inline-block;width:12px;height:12px;margin-right:7px}.rcI .ket{color:var(--redup);margin-bottom:0}
 .jl{display:flex;gap:2px;margin:6px 0 8px}.jl i{flex:1;height:10px;background:#efe6d31f}.jl .ok{background:#6f9bdc}.jl .jln{background:#8a7a5f}
 @media(max-width:1000px){.rcI{grid-template-columns:1fr}}
+.pke{color:#a9c6f2!important}.pm{margin:22px 0 0;padding:0;color:var(--tulang)}.pm>h3{font-size:30px}.pm .rcI section{margin-top:0}details.pm{border-top:1px solid var(--garis);padding-top:6px}.pm>.ket{margin-bottom:16px}.pm summary{padding:10px 0;min-height:44px}.pm summary b{font-size:19px}.pm summary small{display:block;color:var(--redup);font-size:16px}.pm[open] summary{margin-bottom:12px}
 #quest h2{margin:34px 0 8px}#quest h2:first-of-type{margin-top:22px}#quest>.ket{max-width:46em;color:var(--redup)}.qp{list-style:none;margin:0 0 18px;padding:0;max-width:900px}.rc .qp li{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:2px 24px;padding:9px 0;border-top:1px solid var(--garis)}.rc .qp li span{text-align:left;color:var(--tulang)}.rc .qp li b{font-weight:700;overflow-wrap:anywhere}.rc .qp small{display:block;color:var(--redup);font-weight:500;font-size:15px}.rc .qp li .tw{color:#ffb19c;font-weight:700}.rc .qp li .ps{color:#eaa564}.rc .qp li .am{color:#9fd08a}.rc .qp li .nol{color:var(--redup)}
 .ksg{color:var(--redup);padding:10px 0}
 @media(max-width:700px){#masuk{background-position:0 0,0 0,24% 0}body{font-size:16px}header{padding-top:12px}header img{width:34px}header h1{font-size:28px}.aksi{gap:16px}#tab{gap:8px;justify-content:space-between;margin-top:2px}#tab button{font-size:17px}#jSaran{min-width:20px;margin-left:5px;padding:0 5px;font-size:14px;line-height:20px}#angka{grid-template-columns:1fr 1fr;gap:18px 20px}.sr{grid-template-columns:1fr;padding:18px 0}.sr .m span{display:inline}.sr .m span+span::before{content:", "}#kTeks{flex:1 1 100%}.rc .qp li{grid-template-columns:1fr 1fr}.rc .qp li b{grid-column:1/3}.tb thead{display:none}.tb tr{display:grid;grid-template-columns:1fr 1fr;gap:2px 16px;padding:12px 0;border-top:1px solid var(--garis)}.tb td{padding:0;border:0;text-align:left}.tb td:first-child{grid-column:1/3}.tb td::before{content:attr(data-n) " ";color:var(--redup)}.tb td:first-child::before,.tb td.rcB::before{content:none}.tb td.rcB{text-align:left}.tb tr.rcT{display:block;border:0;padding:0}input[type=search]{width:100%}.sg input[type=search]{flex-basis:100%;max-width:none}.sg select{flex:1 1 40%}.tb td.kini::before{font-weight:500}.sg input[type=date]{flex:1 1 120px;padding:6px 8px}}
@@ -80,5 +81,5 @@ h3{margin:0 0 6px;font:400 26px/1.1 "Pirata One",serif}h4{margin:14px 0 2px;font
     <div role="tabpanel" id="p-kemajuan" aria-labelledby="t-kemajuan" hidden><div id="kembang"></div></div>
   </main>
 </div>
-<script type="module" src="../awan/admin.js?v=5a274d6ed769"></script>
+<script type="module" src="../awan/admin.js?v=bf1e7b050488"></script>
 </body></html>
