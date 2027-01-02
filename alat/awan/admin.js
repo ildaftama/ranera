@@ -1,7 +1,7 @@
 // Halaman admin. Siapa yang boleh membuka diputuskan firestore.rules (koleksi admin), bukan halaman ini.
 import { auth, db, siap, saatAkun, google, masuk, keluar, hariIni } from './dasar.js';
 import { E, tanya } from './jendela.js';
-import { collection, doc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, startAt, endAt, documentId, getAggregate, count, sum } from 'firebase/firestore/lite';
+import { collection, doc, getDoc, getDocs, updateDoc, deleteDoc, query, where, orderBy, limit, startAfter, startAt, endAt, documentId, getAggregate, count, sum, serverTimestamp, deleteField } from 'firebase/firestore/lite';
 const $ = i => document.getElementById(i), P = collection(db, 'pemain'), KINI = 7 * 6e4, HAL = 10;
 const n = v => Number(v || 0).toLocaleString('id-ID'), ms = t => t && t.toMillis ? t.toMillis() : 0;
 const lama = d => { const m = Math.round((d || 0) / 60); return m < 1 ? (d ? '< 1 menit' : '0 menit') : m < 60 ? m + ' menit' : `${Math.floor(m / 60)} jam${m % 60 ? ` ${m % 60} menit` : ''}`; };
@@ -18,7 +18,7 @@ async function periksa(a) {
   try { punyaAkses = (await getDoc(doc(db, 'admin', u.email))).exists(); }
   catch (e) { if (e.code !== 'permission-denied') { layar('Belum tersambung.', 'Coba lagi', 'Periksa internetmu.'); return; } }
   if (!punyaAkses) { layar(`Akun ${u.email} tidak punya akses ke halaman ini.`, 'Ganti akun'); return; }
-  $('masuk').hidden = true; $('isi').hidden = false; segarkan();
+  $('masuk').hidden = true; $('isi').hidden = false; bukaTab(); segarkan();
 }
 siap.then(() => saatAkun(periksa));
 $('bMasuk').addEventListener('click', async () => { const b = $('bMasuk'); b.disabled = true; $('mGalat').textContent = ''; const g = await masuk(); b.disabled = false; if (g) $('mGalat').textContent = g; else if (google(auth.currentUser) && !punyaAkses) periksa(auth.currentUser); });
@@ -26,15 +26,16 @@ $('bKeluar').addEventListener('click', async () => { if (await tanya('Keluar dar
 
 /* ---------- ringkasan dan grafik ---------- */
 const coba = (f, nama) => f().catch(e => { console.warn(nama, e); $('galat').textContent = `Bagian ${nama} gagal dimuat. Tekan Muat ulang.`; });
+/* jumlah pemain dipakai tab Ringkasan dan Pemain, dihitung sekali sampai Muat ulang */
+let hP = null; const hitungPemain = () => hP = hP || getAggregate(query(P, where('sesi', '>', 0)), { n: count() }).then(a => { total = a.data().n; kaki(); return total; }, e => { hP = null; throw e; });
 async function ringkasan() {
-  const h = hariIni(), [a, j, k, H, hd_, hn] = await Promise.all([getAggregate(query(P, where('sesi', '>', 0)), { n: count() }), getAggregate(P, { d: sum('detik') }), getDocs(query(P, where('akhir', '>', new Date(Date.now() - KINI)), limit(500))), getDocs(query(collection(db, 'harian'), where('tgl', '==', h), limit(1000))), getAggregate(P, { d: sum('hariD') }), getAggregate(P, { d: sum('hariN') })]);
-  const N = a.data().n, D = j.data().d, hd = H.docs.reduce((s, d) => s + d.data().detik, 0), isi = [['Pemain', n(N)], ['Main hari ini', n(H.size)], ['Sedang main', n(k.docs.filter(d => d.data().sesi > 0).length)], ['Rata-rata per pemain', lama(N ? D / N : 0)], ['Rata-rata hari ini', lama(H.size ? hd / H.size : 0)], ['Total waktu main', lama(D)], ['Waktu nyata per hari di game', hn.data().d ? lama(hd_.data().d / hn.data().d) : 'Belum ada']];
-  total = N; kaki();
+  const h = hariIni(), [N, j, k, H, hd_, hn] = await Promise.all([hitungPemain(), getAggregate(P, { d: sum('detik') }), getDocs(query(P, where('akhir', '>', new Date(Date.now() - KINI)), limit(500))), getDocs(query(collection(db, 'harian'), where('tgl', '==', h), limit(1000))), getAggregate(P, { d: sum('hariD') }), getAggregate(P, { d: sum('hariN') })]);
+  const D = j.data().d, hd = H.docs.reduce((s, d) => s + d.data().detik, 0), isi = [['Pemain', n(N)], ['Main hari ini', n(H.size)], ['Sedang main', n(k.docs.filter(d => d.data().sesi > 0).length)], ['Rata-rata per pemain', lama(N ? D / N : 0)], ['Rata-rata hari ini', lama(H.size ? hd / H.size : 0)], ['Total waktu main', D > 36e4 ? n(Math.round(D / 3600)) + ' jam' : lama(D)], ['Waktu nyata per hari di game', hn.data().d ? lama(hd_.data().d / hn.data().d) : 'Belum ada']];
   $('angka').replaceChildren(...isi.map(([t, v]) => E('div', {}, E('dt', { teks: t }), E('dd', { teks: v }))));
 }
 let dG = null, lG = 0; // isi grafik diingat: ukuran layar berubah cukup digambar ulang, tanpa membaca lagi
 async function grafik(ulang) {
-  if (ulang && !dG) return; const T = Array.from({ length: 30 }, (_, i) => Date.now() - (29 - i) * 864e5), V = dG = ulang ? dG : (await Promise.all(T.map(t => getAggregate(query(collection(db, 'harian'), where('tgl', '==', hariIni(t))), { n: count() })))).map(a => a.data().n);
+  if (ulang && !dG || !$('grafik').clientWidth && dG) return; const T = Array.from({ length: 30 }, (_, i) => Date.now() - (29 - i) * 864e5), V = dG = ulang ? dG : (await Promise.all(T.map(t => getAggregate(query(collection(db, 'harian'), where('tgl', '==', hariIni(t))), { n: count() })))).map(a => a.data().n);
   const nm = t => new Date(t).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', timeZone: 'Asia/Jakarta' }), B = $('grafik'), W = Math.max(300, lG = B.clientWidth), H = 210, L = 34, bw = 24, Hh = H - bw;
   const mx = Math.max(...V, 1), lk = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 5000, 1e4].find(s => mx / s <= 4) || mx, atas = Math.ceil(mx / lk) * lk, y = v => Hh - v / atas * (Hh - 14), s = (W - L) / 30, S = (t, a, ...k) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const i in a) e.setAttribute(i, a[i]); e.append(...k); return e; };
   const g = S('svg', { viewBox: `0 0 ${W} ${H}`, role: 'group', 'aria-label': 'Jumlah pemain tiap hari, 30 hari terakhir' });
@@ -49,13 +50,43 @@ async function grafik(ulang) {
 
 /* ---------- saran ---------- */
 const JN = { Saran: 'Saran', Bug: 'Ada yang rusak', Pujian: 'Yang disukai' };
-async function saran() {
-  const semua = $('sSaran').value === '1', Q = await getDocs(query(collection(db, 'saran'), orderBy('waktu', 'desc'), limit(200))), L = Q.docs.filter(d => semua || !d.data().selesai);
-  $('saran').replaceChildren(...L.length ? L.map(d => { const q = d.data(), e = E('article', { class: 'sr' + (q.selesai ? ' ok' : '') }), t = E('button', { class: 'tx', teks: q.selesai ? 'Buka lagi' : 'Tandai selesai' }), h = E('button', { class: 'tx', teks: 'Hapus' });
-    t.onclick = async () => { t.disabled = true; try { await updateDoc(d.ref, { selesai: !q.selesai }); await saran(); } catch { t.disabled = false; t.textContent = 'Gagal, coba lagi'; } };
-    h.onclick = async () => { if (await tanya('Hapus saran ini?', 'Saran yang dihapus tidak bisa dikembalikan.', [[1, 'Hapus'], [0, 'Batal', true]])) try { await deleteDoc(d.ref); await saran(); } catch { h.textContent = 'Gagal, coba lagi'; } };
-    e.append(E('div', { class: 'm' }, E('b', { teks: q.nama || 'Tamu ' + q.uid.slice(0, 5) }), `, ${JN[q.jenis] || q.jenis}, ${lalu(ms(q.waktu))}, ${q.alat}${/^t/.test(q.versi) ? ', versi ' + q.versi : ''}`), E('p', { teks: q.isi }), E('div', { class: 'a' }, t, h)); return e; }) : [E('p', { class: 'ksg', teks: semua ? 'Belum ada saran.' : 'Tidak ada saran yang menunggu.' })]);
+const N = { semua: 0, habis: 0, ujung: null, D: null }, draf = new Map(); // D: saran yang sudah dimuat. draf: balasan yang sedang ditulis, tidak hilang waktu Muat ulang
+const KS = collection(db, 'saran'), isiS = d => ({ id: d.id, ref: d.ref, ...d.data() });
+/* "Perlu dibalas" dibaca menurut tanda selesai lalu diurutkan di sini, karena gabungan keduanya butuh indeks di Firestore. "Semua" dibaca 20 per kali */
+async function saran(lagi) {
+  const semua = N.semua; if (!lagi) { N.ujung = null; N.D = null; }
+  const Q = await getDocs(semua ? query(KS, orderBy('waktu', 'desc'), ...(N.ujung ? [startAfter(N.ujung)] : []), limit(20)) : query(KS, where('selesai', '==', false), limit(200)));
+  if (semua !== N.semua) return; N.D = [...(lagi && N.D || []), ...Q.docs.map(isiS)]; if (!semua) { N.D.sort((a, b) => ms(b.waktu) - ms(a.waktu)); lencana(N.D.length); } N.ujung = Q.docs[Q.docs.length - 1] || null; N.habis = !semua || Q.size < 20; daftarSaran();
 }
+let jml = 0; const lencana = v => { jml = Math.max(0, v); $('jSaran').hidden = !jml; $('jSaran').textContent = n(jml); $('jSaran').setAttribute('aria-label', `${n(jml)} perlu dibalas`); };
+const hitungSaran = async () => lencana((await getAggregate(query(KS, where('selesai', '==', false)), { n: count() })).data().n);
+function daftarSaran() {
+  const j = $('jns').value, L = (N.D || []).filter(q => !j || q.jenis === j); $('bSaranLagi').hidden = N.habis;
+  $('saran').replaceChildren(...L.length ? L.map(satuSaran) : [E('p', { class: 'ksg', teks: j ? 'Tidak ada saran jenis ini.' : N.semua ? 'Belum ada saran.' : 'Semua saran sudah dibalas.' })]);
+}
+function satuSaran(q) {
+  const e = E('article', { class: 'sr' }), ganti = () => e.replaceWith(satuSaran(q)), ket = E('p', { class: 'ket', role: 'status' }), nm = q.nama || 'Tamu ' + q.uid.slice(0, 5);
+  const galat = (b, x) => { console.warn('saran', x.code || x); b.disabled = false; ket.className = 'ket glt'; ket.textContent = x.code === 'permission-denied' ? 'Ditolak Firestore. Aturan untuk balasan belum diterbitkan.' : 'Belum tersimpan. Periksa internetmu, lalu coba lagi.'; };
+  const tb = (teks, f, k = 'tx') => E('button', { type: 'button', class: k, teks, onclick: f }), d = E('div', { class: 'd' }, E('p', { teks: q.isi }));
+  e.append(E('div', { class: 'm' }, E('b', { teks: nm }), E('span', { class: q.jenis in JN ? q.jenis : '', teks: JN[q.jenis] || q.jenis }), E('span', { teks: lalu(ms(q.waktu)) }), E('span', { teks: q.alat + (/^t/.test(q.versi) ? ', versi ' + q.versi : '') })), d);
+  if (q.balas && !draf.has(q.id)) d.append(E('div', { class: 'bls' }, E('small', { teks: `Balasanmu, ${lalu(ms(q.balasWaktu))}. ${q.dibaca ? 'Sudah dibaca pemain.' : 'Belum dibaca pemain.'}` }), E('p', { teks: q.balas })));
+  if (draf.has(q.id)) {
+    const t = E('textarea', { maxlength: 2000, id: 'b-' + q.id }), k = E('button', { class: 'ut', type: 'submit', teks: q.balas ? 'Simpan balasan' : 'Kirim balasan' }); t.value = draf.get(q.id); t.addEventListener('input', () => draf.set(q.id, t.value));
+    ket.textContent = 'Pemain mendapat notif waktu membuka Ranera.';
+    const f = E('form', {}, E('label', { for: 'b-' + q.id, teks: `Balasan untuk ${nm}` }), t, ket, E('div', { class: 'a' }, k, tb('Batal', () => { draf.delete(q.id); ganti(); })));
+    f.addEventListener('submit', async x => {
+      x.preventDefault(); const v = t.value.trim(); if (!v) { ket.className = 'ket glt'; ket.textContent = 'Tulis dulu balasannya.'; t.focus(); return; } k.disabled = true;
+      try { await updateDoc(q.ref, { balas: v, balasWaktu: serverTimestamp(), dibaca: deleteField(), selesai: true }); } catch (x) { galat(k, x); return; }
+      if (!q.selesai) lencana(jml - 1); const w = Date.now(); Object.assign(q, { balas: v, balasWaktu: { toMillis: () => w }, selesai: true }); delete q.dibaca; draf.delete(q.id); ganti();
+    });
+    d.append(f); return e;
+  }
+  const s = tb(q.selesai ? 'Buka lagi' : 'Selesai tanpa balasan', async () => { s.disabled = true; try { await updateDoc(q.ref, { selesai: !q.selesai }); } catch (x) { galat(s, x); return; } q.selesai = !q.selesai; lencana(jml + (q.selesai ? -1 : 1)); ganti(); });
+  const h = tb('Hapus', async () => { if (!await tanya('Hapus saran ini?', 'Saran dan balasannya tidak bisa dikembalikan.', [[1, 'Hapus'], [0, 'Batal', true]])) return; h.disabled = true; try { await deleteDoc(q.ref); } catch (x) { galat(h, x); return; } if (!q.selesai) lencana(jml - 1); N.D = N.D.filter(x => x !== q); daftarSaran(); }, 'tx hps');
+  d.append(E('div', { class: 'a' }, tb(q.balas ? 'Ubah balasan' : 'Balas', () => { draf.set(q.id, q.balas || ''); ganti(); document.getElementById('b-' + q.id)?.focus(); }, q.balas || q.selesai ? 'tx' : 'ut'), s, h), ket); return e;
+}
+$('jns').addEventListener('change', daftarSaran); $('bSaranLagi').addEventListener('click', async () => { const b = $('bSaranLagi'); b.disabled = true; await coba(() => saran(1), 'saran'); b.disabled = false; });
+for (const b of document.querySelectorAll('.plh button')) b.addEventListener('click', () => { N.semua = +b.dataset.s; for (const x of document.querySelectorAll('.plh button')) x.setAttribute('aria-pressed', String(x === b)); coba(saran, 'saran'); });
 
 /* ---------- pemain ---------- */
 /* Bacaan Firestore dihitung per baris, jadi tabel hanya mengambil 10 baris, sisanya kalau diminta. Yang sudah diambil diingat sampai Muat ulang ditekan.
@@ -116,7 +147,7 @@ function tabel() {
   $('tabel').tBodies[0].replaceChildren(...L.length ? L.flatMap(q => {
     const a = ms(q.akhir), kini = Date.now() - a < KINI, ada = Number.isFinite(q.quest), b = E('button', { class: 'tx', type: 'button', 'aria-expanded': String(buka.has(q.id)), teks: buka.has(q.id) ? 'Tutup' : 'Rincian' }); b.setAttribute('aria-label', `${buka.has(q.id) ? 'Tutup' : 'Buka'} rincian ${nama(q)}`);
     b.onclick = () => { if (buka.delete(q.id)) tabel(); else { const w = E('div', { class: 'rc' }, E('p', { class: 'ksg', teks: 'Memuat rincian.' })); buka.set(q.id, w); tabel(); isiRincian(q, w); } $('tabel').querySelector(`[data-u="${q.id}"] button`)?.focus(); };
-    const r = E('tr', { 'data-u': q.id }, td('', '', E('b', { teks: nama(q) }), E('small', { teks: [q.email || (q.nama ? 'Tamu' : 'Tamu tanpa nama'), q.saranAkhir ? 'pernah kirim saran' : ''].filter(Boolean).join(', ') })), td('Lama main', 'n', kini && q.detik < 60 ? 'Baru mulai' : lama(q.detik)), td('Hari di game', '', q.hari ? `Hari ${n(q.hari)}` : 'Belum ada', E('small', { teks: q.tempat || '' })), td('Quest selesai', 'n', ada ? n(q.quest) : 'Belum ada'), td('Koin', 'n', ada ? n(q.koin) : 'Belum ada'), td('Nyata per hari game', 'n', perHari(q) || 'Belum ada'), td('Terakhir main', kini ? 'kini' : '', kini ? 'Sedang main' : lalu(a), ...(kini ? [E('small', { teks: `tercatat ${lalu(a)}` })] : [])), td('', 'rcB', b));
+    const r = E('tr', { 'data-u': q.id }, td('', '', E('b', { teks: nama(q) }), E('small', { teks: [q.email || (q.nama ? 'Tamu' : 'Tamu tanpa nama'), q.saranAkhir ? 'pernah kirim saran' : ''].filter(Boolean).join(', ') })), td('Lama main', 'n', kini && q.detik < 60 ? 'Baru mulai' : lama(q.detik)), td('Hari di game', '', q.hari ? `Hari ${n(q.hari)}` : '-', E('small', { teks: q.tempat || '' })), td('Quest selesai', ada ? 'n' : 'n nol', ada ? n(q.quest) : '-'), td('Koin', ada ? 'n' : 'n nol', ada ? n(q.koin) : '-'), td('Nyata per hari game', perHari(q) ? 'n' : 'n nol', perHari(q) || '-'), td('Terakhir main', kini ? 'kini' : '', kini ? 'Sedang main' : lalu(a), ...(kini ? [E('small', { teks: `tercatat ${lalu(a)}` })] : [])), td('', 'rcB', b));
     return buka.has(q.id) ? [r, E('tr', { class: 'rcT' }, E('td', { colspan: 8 }, buka.get(q.id)))] : [r];
   }) : [E('tr', {}, E('td', { colspan: 8, class: 'ksg', teks: S.tunggu ? 'Pilih tanggalnya dulu.' : c ? c.length < 3 && !lokal() ? 'Ketik minimal 3 huruf untuk mencari di semua pemain.' : hasil && hasil.l === c.toLowerCase() || lokal() ? 'Tidak ada pemain yang cocok. Coba huruf depan nama atau emailnya.' : 'Mencari.' : rentang() ? 'Tidak ada pemain di rentang ini.' : 'Belum ada yang main.' }))]); kaki();
 }
@@ -180,11 +211,22 @@ $('cari').addEventListener('input', () => { tabel(); clearTimeout(tC); tC = setT
 { const B = $('bln'), a = [2027, 1], [y, m] = iso().split('-').map(Number); for (let i = y * 12 + m - 1; i >= a[0] * 12 + a[1] - 1; i--) { const Y = Math.floor(i / 12), M = String(i % 12 + 1).padStart(2, '0'); B.append(E('option', { value: `${Y}-${M}`, teks: new Date(Date.UTC(Y, i % 12, 1)).toLocaleDateString('id-ID', { month: 'long', year: 'numeric', timeZone: 'UTC' }) })); } }
 $('wkt').addEventListener('change', () => { const k = $('wkt').value; $('bln').hidden = k !== 'bulan'; $('tglA').hidden = k !== 'tanggal' && k !== 'antara'; $('tglB').hidden = $('smp').hidden = k !== 'antara'; for (const x of ['tglA', 'tglB']) { $(x).max = iso(); if (!$(x).value) $(x).value = iso(); } muat(); });
 $('urut').addEventListener('change', () => { uP = $('urut').value; muat(); });
-for (const x of ['dasar', 'bln', 'tglA', 'tglB']) $(x).addEventListener('change', () => muat()); $('sSaran').addEventListener('change', () => coba(saran, 'saran'));
+for (const x of ['dasar', 'bln', 'tglA', 'tglB']) $(x).addEventListener('change', () => muat());
 $('bCsv').addEventListener('click', () => {
   // nama diisi pemain: tanda rumus di awal sel dimatikan supaya aman dibuka di Excel
   const s = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, B = [['Nama', 'Email', 'Menit main', 'Kali main', 'Hari di game', 'Tempat', 'Quest selesai', 'Bab utama selesai', 'Koin', 'Menit nyata per hari game', 'Perangkat', 'Terakhir main', 'Pertama main'], ...baris().map(q => [nama(q), q.email || '', Math.round(q.detik / 60), q.sesi, q.hari || '', q.tempat || '', q.quest ?? '', q.bab ?? '', q.koin ?? '', q.hariN ? Math.round(q.hariD / q.hariN / 6) / 10 : '', q.alat || '', tgl(ms(q.akhir)), tgl(ms(q.pertama))])];
   const a = E('a', { href: URL.createObjectURL(new Blob(['\ufeff' + B.map(b => b.map(s).join(',')).join('\r\n')], { type: 'text/csv' })), download: `pemain-ranera-${hariIni()}.csv` }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
-async function segarkan() { buka.clear(); ingat.clear(); hasil = null; const b = $('bSegar'); b.disabled = true; $('galat').textContent = ''; await Promise.all([coba(ringkasan, 'ringkasan'), coba(() => grafik(), 'grafik'), coba(perkembangan, 'perkembangan'), coba(saran, 'saran'), muat()]); b.disabled = false; }
+/* ---------- tab: tiap bagian baru dibaca dari Firestore waktu tabnya dibuka ---------- */
+const TAB = { ringkasan: () => [coba(ringkasan, 'ringkasan'), coba(() => grafik(), 'grafik')], pemain: () => [coba(hitungPemain, 'pemain'), muat()], saran: () => [coba(saran, 'saran')], kemajuan: () => [coba(perkembangan, 'kemajuan')] }, sudah = new Set(); let tab = '';
+function bukaTab(t = location.hash.slice(1)) {
+  tab = Object.hasOwn(TAB, t) ? t : 'ringkasan'; for (const x in TAB) { const b = $('t-' + x), ya = x === tab; b.setAttribute('aria-selected', String(ya)); b.tabIndex = ya ? 0 : -1; $('p-' + x).hidden = !ya; }
+  if (tab === 'ringkasan' && dG && $('grafik').clientWidth !== lG) grafik(1);
+}
+const isiTab = () => { if (!punyaAkses || sudah.has(tab)) return; sudah.add(tab); return Promise.all(TAB[tab]()); };
+const pindah = t => { history.replaceState(null, '', '#' + t); bukaTab(t); isiTab(); };
+$('tab').addEventListener('click', e => { const b = e.target.closest('[role=tab]'); if (b) pindah(b.id.slice(2)); });
+$('tab').addEventListener('keydown', e => { const K = Object.keys(TAB), i = K.indexOf(tab), k = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: K.length - 1 }[e.key]; if (k === undefined) return; e.preventDefault(); const t = K[(k + K.length) % K.length]; pindah(t); $('t-' + t).focus(); });
+addEventListener('hashchange', () => { bukaTab(); isiTab(); });
+async function segarkan() { buka.clear(); ingat.clear(); sudah.clear(); hasil = null; hP = null; const b = $('bSegar'); b.disabled = true; $('galat').textContent = ''; await Promise.all([isiTab(), ...(tab === 'saran' ? [] : [coba(hitungSaran, 'jumlah saran')])]); b.disabled = false; }
 $('bSegar').addEventListener('click', segarkan); let tU = 0; addEventListener('resize', () => { clearTimeout(tU); tU = setTimeout(() => { if (punyaAkses && $('grafik').clientWidth !== lG) coba(() => grafik(1), 'grafik'); }, 400); });

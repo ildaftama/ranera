@@ -90,9 +90,10 @@ service cloud.firestore {
         && request.resource.data.waktu == request.time;
     }
 
-    // saran pemain: semua akun boleh mengirim, satu per menit; hanya admin yang membaca
+    // saran pemain: semua akun boleh mengirim, satu per menit. Admin membaca semuanya dan membalas; pengirim hanya membaca sarannya sendiri
     match /saran/{id} {
-      allow read, delete: if admin();
+      allow read: if admin() || request.auth != null && resource.data.uid == request.auth.uid;
+      allow delete: if admin();
       allow create: if request.auth != null
         && request.resource.data.keys().hasOnly(['uid', 'nama', 'isi', 'jenis', 'waktu', 'versi', 'alat', 'selesai'])
         && request.resource.data.uid == request.auth.uid
@@ -107,9 +108,16 @@ service cloud.firestore {
         && (!exists(/databases/$(db)/documents/pemain/$(request.auth.uid))
             || !('saranAkhir' in get(/databases/$(db)/documents/pemain/$(request.auth.uid)).data)
             || get(/databases/$(db)/documents/pemain/$(request.auth.uid)).data.saranAkhir < request.time - duration.value(60, 's'));
-      allow update: if admin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['selesai'])
-        && request.resource.data.selesai is bool;
+      function ubah() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      // admin: menandai selesai, atau menulis balasan. Balasan baru menghapus tanda dibaca supaya pemain diberi tahu lagi
+      allow update: if admin() && request.resource.data.selesai is bool
+        && (ubah().hasOnly(['selesai'])
+          || ubah().hasOnly(['selesai', 'balas', 'balasWaktu', 'dibaca'])
+            && request.resource.data.balas is string && request.resource.data.balas.size() >= 1 && request.resource.data.balas.size() <= 2000
+            && request.resource.data.balasWaktu == request.time && !('dibaca' in request.resource.data));
+      // pengirim: hanya menandai balasannya sudah dibaca
+      allow update: if request.auth != null && resource.data.uid == request.auth.uid
+        && ubah().hasOnly(['dibaca']) && 'balas' in resource.data && request.resource.data.dibaca == request.time;
     }
 
     // admin hanya bisa mengecek namanya sendiri

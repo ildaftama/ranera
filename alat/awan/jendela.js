@@ -4,6 +4,7 @@ const gaya = `
 .rnJ{position:fixed;inset:0;margin:auto;width:min(480px,calc(100vw - 56px));max-height:calc(100dvh - 16px);overflow:auto;box-sizing:border-box;padding:26px 34px 24px 30px;border:0 solid transparent;border-image:var(--rn-sapu) 30 150 30 40 fill/26px 60px 26px 30px/10px 26px 10px 14px stretch;background:linear-gradient(#110e0c,#110e0c) 8px 50%/calc(100% - 26px) calc(100% - 18px) no-repeat;color:#efe6d3;font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;text-align:left;scrollbar-width:thin}
 .rnJ::backdrop{background:rgba(5,4,4,.68)}
 .rnJ h2{margin:0 0 6px;font:400 32px/1.05 "Pirata One",serif;color:#fffaf0}.rnJ p{margin:0 0 14px;max-width:none;color:#e2d6bd}.rnJ p.ps{margin:10px 0 0;color:#ffc2b0}.rnJ p.ps:empty{display:none}
+.rnJ .sn{padding:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}.rnJ .sn+.sn{border-top:1px solid #3a3027}.rnJ .sn p{margin:0}.rnJ .sn small{display:block;color:#b9ad97;font-size:15px}.rnJ .sn .bl{margin-top:10px;padding:10px 14px 12px;background:#1b3566}.rnJ .sn .bl p{color:#fffaf0}.rnJ .sn .bl small{color:#c3cedb}
 .rnJ .br{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px}
 .rnJ button{flex:1 1 auto;min-height:48px;padding:6px 16px;border:0;border-radius:0;background:none;color:#efe6d3;font:700 18px/1.15 "Alegreya Sans",system-ui,sans-serif;cursor:pointer;touch-action:manipulation;text-shadow:none;box-shadow:none}
 .rnJ button.ut{color:#fff;padding:6px 40px 8px 20px;background:var(--rn-merah) center/100% 100% no-repeat;text-shadow:0 1px 2px #28000499}
@@ -27,16 +28,18 @@ export const tanya = (judul, teks, pilihan, wajib) => new Promise(r => {
   let v = null; const d = jendela(judul, ...[].concat(teks).map(t => E('p', { teks: t })), E('div', { class: 'br' }, ...pilihan.map(([n, t, ut]) => E('button', { class: ut ? 'ut' : '', teks: t, onclick: () => { v = n; d.close(); } }))));
   if (wajib) d.addEventListener('cancel', e => e.preventDefault()); d.addEventListener('close', () => r(v));
 });
+/* diisi balas.js: membuka daftar saran pemain ini, dan teks tombolnya ('' = belum ada saran) */
+export const riwayat = { buka: null, teks: () => '' };
 export function jendelaSaran(versi) {
   const ps = E('p', { class: 'ps', role: 'alert' }), t = E('textarea', { maxlength: 2000, 'aria-label': 'Isi saran', placeholder: 'Tulis di sini. Kalau melaporkan masalah, sebutkan tempat dan kejadiannya.' });
   const J = ['Saran', 'Bug', 'Pujian'], nama = { Saran: 'Saran', Bug: 'Ada yang rusak', Pujian: 'Yang kusuka' };
   const f = E('fieldset', {}, E('legend', { teks: 'Ini tentang apa?' }), ...J.map((j, i) => E('label', { class: 'pl' }, E('input', { type: 'radio', name: 'rnj', value: j, checked: !i }), nama[j])));
   const k = E('button', { class: 'ut', teks: 'Kirim saran' }), b = E('button', { teks: 'Batal', onclick: () => d.close() });
-  const d = jendela('Kirim saran', f, t, ps, E('div', { class: 'br' }, b, k));
+  const rw = riwayat.teks(), d = jendela('Kirim saran', f, t, ps, E('div', { class: 'br' }, ...(rw ? [E('button', { teks: rw, onclick: () => { d.close(); riwayat.buka(versi); } })] : []), b, k));
   k.addEventListener('click', async () => {
     if (t.value.trim().length < 3) { ps.textContent = 'Tulis dulu sarannya.'; t.focus(); return; }
     k.disabled = true; k.textContent = 'Mengirim'; ps.textContent = '';
-    try { await kirimSaran({ jenis: d.querySelector('input:checked').value, isi: t.value, versi }); d.replaceChildren(E('h2', { teks: 'Saranmu terkirim' }), E('p', { teks: 'Terima kasih. Pembuat game akan membacanya.' }), E('div', { class: 'br' }, E('button', { class: 'ut', teks: 'Tutup', onclick: () => d.close() }))); d.querySelector('button').focus(); }
+    try { await kirimSaran({ jenis: d.querySelector('input:checked').value, isi: t.value, versi }); d.replaceChildren(E('h2', { teks: 'Saranmu terkirim' }), E('p', { teks: 'Terima kasih. Kalau pembuat game membalas, kau dapat notif di Ranera.' }), E('div', { class: 'br' }, E('button', { class: 'ut', teks: 'Tutup', onclick: () => d.close() }))); d.querySelector('button').focus(); }
     catch (e) { console.warn('saran', e.code || e); k.disabled = false; k.textContent = 'Kirim saran'; ps.textContent = e.code === 'permission-denied' ? 'Kau baru saja mengirim saran. Tunggu satu menit, lalu kirim lagi.' : 'Belum terkirim. Periksa internetmu, lalu coba lagi.'; }
   });
   if (matchMedia('(hover:hover)').matches) t.focus(); return d;

@@ -1,7 +1,7 @@
 // Sambungan ke Firebase (project khusus Ranera), akun, dan kiriman saran. Dipakai halaman depan, game, dan admin.
 import { initializeApp } from 'firebase/app';
 import { initializeAuth, browserLocalPersistence, browserPopupRedirectResolver, connectAuthEmulator, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, linkWithPopup, signInWithCredential, signInAnonymously, signOut } from 'firebase/auth';
-import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, serverTimestamp, increment, writeBatch } from 'firebase/firestore/lite';
+import { getFirestore, connectFirestoreEmulator, doc, getDoc, setDoc, updateDoc, collection, serverTimestamp, increment, writeBatch, query, where, limit, getDocs } from 'firebase/firestore/lite';
 import { gabung, ringkas } from './rinci.js';
 
 // kunci web Firebase memang terbuka untuk umum; yang menjaga data adalah firestore.rules
@@ -43,8 +43,9 @@ const KT = 'ranTamu', bacaT = () => { try { return JSON.parse(localStorage.getIt
 export const namaTamu = () => { const t = bacaT(), u = auth.currentUser; return (!u || u.isAnonymous) && typeof t.nama === 'string' && (!t.uid || u && t.uid === u.uid) ? t.nama : ''; }; // uid kosong: diisi waktu server tidak terjangkau
 export const simpanTamu = (uid, nama) => { try { localStorage.setItem(KT, JSON.stringify({ uid, nama })); } catch { } };
 const identitas = u => u.isAnonymous ? { tamu: true, ...(namaTamu() ? { nama: namaTamu() } : {}) } : { tamu: false, nama: namaAkun(u), email: u.email };
+const pernah = {}; // uid: pernah mengirim saran
 const ada = {}; // uid: kapan catatannya terakhir ditulis (ms), 0 = belum ada
-async function terakhir(u) { if (!ada[u.uid]) { const d = await getDoc(acuan(u)); ada[u.uid] = d.exists() ? d.data().akhir.toMillis() : 0; } return ada[u.uid]; }
+async function terakhir(u) { if (!ada[u.uid]) { const d = await getDoc(acuan(u)); ada[u.uid] = d.exists() ? d.data().akhir.toMillis() : 0; if (d.exists() && d.data().saranAkhir) pernah[u.uid] = 1; } return ada[u.uid]; }
 const baru = (u, x) => ({ ...identitas(u), pertama: serverTimestamp(), akhir: serverTimestamp(), detik: 0, sesi: 0, alat, ...x });
 const rinci = {}; // uid: rincian yang terakhir diketahui
 const acuanR = u => doc(db, 'rincian', u.uid);
@@ -71,5 +72,11 @@ export async function kirimSaran({ jenis, isi, versi }) {
   const u = await pemain(), w = writeBatch(db), s = serverTimestamp();
   if (await terakhir(u)) w.update(acuan(u), { ...identitas(u), akhir: s, saranAkhir: s }); else w.set(acuan(u), baru(u, { saranAkhir: s }));
   w.set(doc(collection(db, 'saran')), { uid: u.uid, nama: u.isAnonymous ? namaTamu() : namaAkun(u), isi: isi.trim().slice(0, 2000), jenis, waktu: s, versi: versi || '', alat, selesai: false });
-  await w.commit(); ada[u.uid] = Date.now();
+  await w.commit(); ada[u.uid] = Date.now(); pernah[u.uid] = 1; dispatchEvent(new Event('ransaran'));
 }
+/* saran milik akun ini beserta balasannya, terbaru dulu. Yang belum pernah mengirim saran tidak memakai bacaan tambahan */
+export async function saranku() {
+  await siap; const u = auth.currentUser; if (!u) return []; if (!pernah[u.uid]) await terakhir(u); if (!pernah[u.uid]) return [];
+  const ms = t => t ? t.toMillis() : 0; return (await getDocs(query(collection(db, 'saran'), where('uid', '==', u.uid), limit(50)))).docs.map(d => { const q = d.data(); return { ref: d.ref, isi: q.isi, waktu: ms(q.waktu), balas: q.balas || '', balasWaktu: ms(q.balasWaktu), dibaca: !!q.dibaca }; }).sort((a, b) => b.waktu - a.waktu);
+}
+export const tandaiDibaca = q => updateDoc(q.ref, { dibaca: serverTimestamp() });
